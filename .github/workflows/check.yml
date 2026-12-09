@@ -16,7 +16,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licences (the runner has the SDK preinstalled)
+        # android-actions/setup-android@v3 fails on cmdline-tools 16 (sdkmanager exits 1 while accepting).
+        # sdkmanager can still exit 1 after accepting, so the licence file is checked instead.
+        run: |
+          SDKMANAGER=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          test -f "$ANDROID_HOME/licenses/android-sdk-license"
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests and debug APK
         run: ./gradlew :core:test :tools:test :app:testDebugUnitTest :app:assembleDebug
