@@ -24,3 +24,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "no-cap"
 include(":app")
+include(":telegram")
+include(":core")
+include(":tools")

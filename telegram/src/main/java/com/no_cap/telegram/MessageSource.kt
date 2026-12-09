@@ -1,0 +1,56 @@
+package com.no_cap.telegram
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import java.time.Instant
+
+/**
+ * Where posts come from: the user's own Telegram through TDLib, or the built-in sample groups.
+ * Both run through the same pipeline, so sample mode exercises the real code.
+ */
+interface MessageSource {
+    val state: StateFlow<SourceState>
+
+    /** Groups and channels the account can read. Private chats are never listed. */
+    suspend fun groups(): List<GroupInfo>
+
+    /** Posts from newest to oldest, stopping at [since]. Resumes below [resumeFrom] when given. */
+    fun history(groupId: Long, since: Instant, resumeFrom: Long?): Flow<RawPost>
+
+    /** New posts in the given groups while the source is running. */
+    fun live(groupIds: Set<Long>): Flow<RawPost>
+
+    /** Logs out and wipes local session data. */
+    suspend fun disconnect()
+}
+
+sealed interface SourceState {
+    data object Starting : SourceState
+    data object NeedsPhone : SourceState
+    data class NeedsCode(val sentTo: String) : SourceState
+    data class NeedsPassword(val hint: String) : SourceState
+    data object Ready : SourceState
+
+    /** Telegram asks for a step we don't support (email login, sign-up, Premium, QR). Finish it in Telegram first. */
+    data class FinishInTelegram(val step: String) : SourceState
+    data object SignedOut : SourceState
+    data class Failed(val reason: String) : SourceState
+}
+
+data class GroupInfo(
+    val id: Long,
+    val title: String,
+    val isChannel: Boolean,
+    val memberCount: Int?,
+)
+
+/** One post, reduced to what the extractor needs. Never stored and never sent off the phone. */
+data class RawPost(
+    val groupId: Long,
+    val messageId: Long,
+    val postedAt: Instant,
+    val editedAt: Instant?,
+    val text: String,
+    val links: List<String>,
+    val codeSpans: List<String>,
+)

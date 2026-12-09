@@ -1,0 +1,85 @@
+package com.no_cap.ui.wallet
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.no_cap.WalletUiState
+import com.no_cap.ui.theme.NoCapTheme
+import com.solanamobile.seekerconnect.compose.SeekerConnectButton
+
+/** The template's connect and "Sign message" demo, used before there is a session. */
+@Composable
+fun WalletScreen(
+    state: WalletUiState,
+    onConnect: () -> Unit,
+    onSignMessage: () -> Unit,
+    onDisconnect: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "No Cap + Seeker Connect",
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+        )
+        if (state.address == null) {
+            SeekerConnectButton(onClick = onConnect, enabled = !state.isLoading)
+        } else {
+            Text(
+                text = "Connected: ${state.address.take(4)}…${state.address.takeLast(4)}",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Button(onClick = onSignMessage, enabled = !state.isLoading) {
+                Text("Sign message")
+            }
+            OutlinedButton(onClick = onDisconnect, enabled = !state.isLoading) {
+                Text("Disconnect")
+            }
+        }
+        state.message?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun WalletScreenDisconnectedPreview() {
+    NoCapTheme {
+        WalletScreen(state = WalletUiState(), onConnect = {}, onSignMessage = {}, onDisconnect = {})
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun WalletScreenConnectedPreview() {
+    NoCapTheme {
+        WalletScreen(
+            state = WalletUiState(address = "Ho5vmods3ZvjAegHJ8mZTnDa1zbp2Rw4HDNy8Ni2bjfU"),
+            onConnect = {},
+            onSignMessage = {},
+            onDisconnect = {},
+        )
+    }
+}

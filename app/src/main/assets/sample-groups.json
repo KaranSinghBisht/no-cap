@@ -1,0 +1,922 @@
+{
+    "version": 1,
+    "generatedAt": 1796838575,
+    "seed": 20261209,
+    "windowFrom": 1789062575,
+    "windowTo": 1796147375,
+    "note": "Sample groups made by No Cap. Every post was written by a rule over real CoinGecko price history. Not a real group, person or message. Tokens were drawn from pools CoinGecko still lists, newest 20 in each slice of pool age, never chosen by today's price, volume or liquidity. Pools CoinGecko has dropped are missing, and rules were tried on a sample of tokens, not all of them.",
+    "groups": [
+        {
+            "id": -9001,
+            "title": "Early Birds (sample)",
+            "rule": "Among new pump.fun tokens CoinGecko lists, calls a token the minute its trading volume since launch passes $10,000, if that happens within its first hour.",
+            "posts": [
+                {
+                    "messageId": 1,
+                    "postedAt": 1790016720,
+                    "text": "Early Birds (sample) call: $niggly",
+                    "links": [
+                        "https://pump.fun/coin/9mFr1QUEzgUPptwbsrPmZuNyKEE1vq6xRA1JeD5Fpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 2,
+                    "postedAt": 1790521740,
+                    "text": "Early Birds (sample) call: $TOMMIE",
+                    "links": [
+                        "https://pump.fun/coin/BXoi6guBLUGBS2SrJymugRurJmggKqs4nkhDPTShpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 3,
+                    "postedAt": 1790656440,
+                    "text": "Early Birds (sample) call: $Moonpad",
+                    "links": [
+                        "https://pump.fun/coin/4LcrRoz4F3NKBxXsM76nsGxuDgajmySyj9UYbrD9pump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 4,
+                    "postedAt": 1791244380,
+                    "text": "Early Birds (sample) call: $MEASLES",
+                    "links": [
+                        "https://pump.fun/coin/Ez3Z2fCTfZRs7kGaDG68ccwCnfVaQQwKNL7aJCTgpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 5,
+                    "postedAt": 1791462060,
+                    "text": "Early Birds (sample) call: $Perception",
+                    "links": [
+                        "https://pump.fun/coin/6QPfNXj5qebDs3gQVBfgEZZsb2LGan4k7QuLPQ5ppump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 6,
+                    "postedAt": 1791537960,
+                    "text": "Early Birds (sample) call: $UziCat",
+                    "links": [
+                        "https://pump.fun/coin/5vfKPpKf4tpyYbvXFFYg7ZtnVtFrt2EdnRC19xvCpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 7,
+                    "postedAt": 1791827400,
+                    "text": "Early Birds (sample) call: $TORCL",
+                    "links": [
+                        "https://pump.fun/coin/4q16AGX2QRGmM5jaYJLZR5zRVWisgZfCgTwkf2pxpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 8,
+                    "postedAt": 1791962160,
+                    "text": "Early Birds (sample) call: $Hacchan",
+                    "links": [
+                        "https://pump.fun/coin/BHa8o83Jg8NW9nKUp6g7J5EpjbTUr3yMh6krb6sQpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 9,
+                    "postedAt": 1792027140,
+                    "text": "Early Birds (sample) call: $QPAD",
+                    "links": [
+                        "https://pump.fun/coin/bgFPRhNWwNGNk4jvojKXdNShzBaHUqXGfhk8GGJpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 10,
+                    "postedAt": 1792103580,
+                    "text": "Early Birds (sample) call: $amc",
+                    "links": [
+                        "https://pump.fun/coin/3qjoGvKoWCWV37KpSCdkniL4phPGKMDTmCMTjCLSpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 11,
+                    "postedAt": 1792106880,
+                    "text": "Early Birds (sample) call: $MNXBOTT",
+                    "links": [
+                        "https://pump.fun/coin/G7VmsofjCuY3AkZaXDeaBGcnJTyqarSfmB4gtqdApump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 12,
+                    "postedAt": 1792252200,
+                    "text": "Early Birds (sample) call: $VEST",
+                    "links": [
+                        "https://pump.fun/coin/BainS6vCi6LZHoyZ1saQY2UMKmeUt4G3wLKxLuopump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 13,
+                    "postedAt": 1792469880,
+                    "text": "Early Birds (sample) call: $OUS",
+                    "links": [
+                        "https://pump.fun/coin/GepZwEy3gCKxMNdMUrTHGsY4vhHVojSWfmXzKaMrpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 14,
+                    "postedAt": 1792686780,
+                    "text": "Early Birds (sample) call: $Annautaq",
+                    "links": [
+                        "https://pump.fun/coin/25PB1ZM3j5ZmbG8dRDNn2Lx4ysU5eSwdC82s5KJzpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 15,
+                    "postedAt": 1792758300,
+                    "text": "Early Birds (sample) call: $FAMILY",
+                    "links": [
+                        "https://pump.fun/coin/8uw5hBmV5D5aP6bD6aAebnyf5MgrzvLgmKxAKBS8pump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 16,
+                    "postedAt": 1792828500,
+                    "text": "Early Birds (sample) call: $Jester",
+                    "links": [
+                        "https://pump.fun/coin/F2K16Vt6DCQFuXkUPgiUyfPpp3dNgKst5uEGgYE6pump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 17,
+                    "postedAt": 1792896660,
+                    "text": "Early Birds (sample) call: $HODL",
+                    "links": [
+                        "https://pump.fun/coin/ACVR8xtmb9YFTvoDtTre6RDXJDkchxQuoc2mYTuVpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 18,
+                    "postedAt": 1792966980,
+                    "text": "Early Birds (sample) call: $GITSCAN",
+                    "links": [
+                        "https://pump.fun/coin/6fCn2zY8vYbnRqHe57r3JmER2PXeAmX41Cpb5QQRpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 19,
+                    "postedAt": 1793047980,
+                    "text": "Early Birds (sample) call: $ClaudeChan",
+                    "links": [
+                        "https://pump.fun/coin/3r2PB9rCnQhUWtHK3gGg37jaX4d2hTJZgvvzrChnpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 20,
+                    "postedAt": 1793048340,
+                    "text": "Early Birds (sample) call: $Alert",
+                    "links": [
+                        "https://pump.fun/coin/EZVhwx8KW4xVEkuLuo9EhnVodjhJTtu4kmmGe8XXpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 21,
+                    "postedAt": 1793050800,
+                    "text": "Early Birds (sample) call: $YAMAL",
+                    "links": [
+                        "https://pump.fun/coin/F2vihk3mtrzqprHxsiLwUSi6xJS4M6pFXqp7LoeGpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 22,
+                    "postedAt": 1793330880,
+                    "text": "Early Birds (sample) call: $p256",
+                    "links": [
+                        "https://pump.fun/coin/Sfxk5mj85MddHJHuPUq1kp85E675ns7f5Qc44JYpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 23,
+                    "postedAt": 1793338980,
+                    "text": "Early Birds (sample) call: $E91",
+                    "links": [
+                        "https://pump.fun/coin/2CimFhutBh138mENUfKqEKKLUKDMk4hgQwkB9FdLpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 24,
+                    "postedAt": 1793403000,
+                    "text": "Early Birds (sample) call: $iDog",
+                    "links": [
+                        "https://pump.fun/coin/ATSjDjKUNCJnoTbfbfkaUX6uZcuwjfQ864TeVBLypump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 25,
+                    "postedAt": 1793406540,
+                    "text": "Early Birds (sample) call: $iDog",
+                    "links": [
+                        "https://pump.fun/coin/DZtXB9RffjVZ29idnnB5BCTZC8PjicfpHfMhXJrnpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 26,
+                    "postedAt": 1793480880,
+                    "text": "Early Birds (sample) call: $VADER",
+                    "links": [
+                        "https://pump.fun/coin/9XHBZsbuhNTjrLVGvyv2hDHaE3GgVj2XoTBjpSc6pump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 27,
+                    "postedAt": 1793761920,
+                    "text": "Early Birds (sample) call: $AOC",
+                    "links": [
+                        "https://pump.fun/coin/9Uk7PWivgdWofaP2cGHi2grQMem8o1XQ79BYLkdQpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 28,
+                    "postedAt": 1793764860,
+                    "text": "Early Birds (sample) call: $assoff",
+                    "links": [
+                        "https://pump.fun/coin/EG9sQnqecbACdxkkG3XcGgg2WBwL1gU7DpgMJdKkpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 29,
+                    "postedAt": 1794345420,
+                    "text": "Early Birds (sample) call: $GIF",
+                    "links": [
+                        "https://pump.fun/coin/Fq1McqmYY3ZwTmMFvWTwEQtVf6Zc4T1A3nZp3RpEpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 30,
+                    "postedAt": 1794557760,
+                    "text": "Early Birds (sample) call: $Jensen",
+                    "links": [
+                        "https://pump.fun/coin/F7QV97n7UAXk9Sh1NEHRxhaika1S3DtXeBq6fkH5pump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 31,
+                    "postedAt": 1794632760,
+                    "text": "Early Birds (sample) call: $ANON",
+                    "links": [
+                        "https://pump.fun/coin/6JnVjxMBEe9KwtimYAUMXFZ3W9drZjCJKo2BsM5wpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 32,
+                    "postedAt": 1794704700,
+                    "text": "Early Birds (sample) call: $BATMAN",
+                    "links": [
+                        "https://pump.fun/coin/FQn6aScdBroaVrobLaVLxp6Lmy1N1sLBr85FwfApump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 33,
+                    "postedAt": 1794778620,
+                    "text": "Early Birds (sample) call: $VEILWOLF",
+                    "links": [
+                        "https://pump.fun/coin/8DbxyqQt51w1x3w7oroCf7EdVp72Ham7aFZm4GsYpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 34,
+                    "postedAt": 1794850860,
+                    "text": "Early Birds (sample) call: $TOKEN",
+                    "links": [
+                        "https://pump.fun/coin/CsjfhJcThNYZw37fspQbehXDr5ZtfHMuotbzBom1pump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 35,
+                    "postedAt": 1795138140,
+                    "text": "Early Birds (sample) call: $GTI",
+                    "links": [
+                        "https://pump.fun/coin/5QUKC8F7n4oiaAe4XPaJM7wjoewyVujw9V5zvoqHpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 36,
+                    "postedAt": 1795280460,
+                    "text": "Early Birds (sample) call: $AI",
+                    "links": [
+                        "https://pump.fun/coin/7DnBYDuxuAtWa1s9QmptZaRNfDQH6u7gBwiAxQ31pump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 37,
+                    "postedAt": 1795350300,
+                    "text": "Early Birds (sample) call: $miracle",
+                    "links": [
+                        "https://pump.fun/coin/5D9cTGVd3poAeB7H8UV3o3z2ws63KS1Amj62jcSupump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 38,
+                    "postedAt": 1795495980,
+                    "text": "Early Birds (sample) call: $ALICE",
+                    "links": [
+                        "https://pump.fun/coin/AqwjiTpb36wVvxPy8iXjpepMpYzqDS9xDoh6obmppump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 39,
+                    "postedAt": 1795930500,
+                    "text": "Early Birds (sample) call: $WISHFROG",
+                    "links": [
+                        "https://pump.fun/coin/CBBgaKyp1wiwnW4jCA1LVfGUxChHhUsQG5W7vFLFpump"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 40,
+                    "postedAt": 1796147340,
+                    "text": "Early Birds (sample) call: $ERGO",
+                    "links": [
+                        "https://pump.fun/coin/41zLdPKshVzLy1bEBHCwmTLfr3rfjyJdLVoRtb8Rpump"
+                    ],
+                    "codeSpans": []
+                }
+            ]
+        },
+        {
+            "id": -9002,
+            "title": "Pump Chasers (sample)",
+            "rule": "Among new tokens CoinGecko lists, calls a token under a day old the first minute its price is at least twice what it was an hour earlier.",
+            "posts": [
+                {
+                    "messageId": 1,
+                    "postedAt": 1789784460,
+                    "text": "Pump Chasers (sample) call: $YCAT",
+                    "links": [
+                        "https://dexscreener.com/solana/3Bv4v3P6iqLmfrRUdX8RozVGoyUT4Jfv983avVPKUTKo"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 2,
+                    "postedAt": 1790350920,
+                    "text": "Pump Chasers (sample) call: $Holdsgiving",
+                    "links": [
+                        "https://dexscreener.com/solana/FPe1d5Aea7r1MoqnDedyzQHFTxwczbG9boicaKxjwazd"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 3,
+                    "postedAt": 1790400960,
+                    "text": "Pump Chasers (sample) call: $DDOS",
+                    "links": [
+                        "https://dexscreener.com/solana/FEGPrAa4aFNeYaXycKh45GBKVYAJMFuDEyronAceRLgV"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 4,
+                    "postedAt": 1790405520,
+                    "text": "Pump Chasers (sample) call: $Kevin",
+                    "links": [
+                        "https://dexscreener.com/solana/EMhiveXJ8bKWHdARDTttEua8u2xJ84BsTqnVrP88aBW3"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 5,
+                    "postedAt": 1790512560,
+                    "text": "Pump Chasers (sample) call: $Backpacknami",
+                    "links": [
+                        "https://dexscreener.com/solana/9y2Qvwh9oTJXEtiY1hTSc1R768fV5VdUjrPgbssSyjpA"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 6,
+                    "postedAt": 1790618280,
+                    "text": "Pump Chasers (sample) call: $CMC",
+                    "links": [
+                        "https://dexscreener.com/solana/5HgQFwmAivtobQJPd6CY1FEEH9kmWiyg1zv4AejLUfbj"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 7,
+                    "postedAt": 1790697600,
+                    "text": "Pump Chasers (sample) call: $Malfoid",
+                    "links": [
+                        "https://dexscreener.com/solana/DtNukUZUACA8CADKhwGkf4sSTLSZ7ZdkzSoqHTDE26kL"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 8,
+                    "postedAt": 1790816160,
+                    "text": "Pump Chasers (sample) call: $AGI",
+                    "links": [
+                        "https://dexscreener.com/solana/5Mp4Z17NNdanseQa2yqg2eEE5xVSognN3ffDgksWeCm1"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 9,
+                    "postedAt": 1790817060,
+                    "text": "Pump Chasers (sample) call: $Collateral",
+                    "links": [
+                        "https://dexscreener.com/solana/84EGAwMQhs4Jnz3dEdxvVuk3fPD3g5qA8zyskPTZkRMZ"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 10,
+                    "postedAt": 1790925360,
+                    "text": "Pump Chasers (sample) call: $Anon",
+                    "links": [
+                        "https://dexscreener.com/solana/891v3RKdbE5yj5XDbtvxW71PSm6gFfC2aa8fbGb4XPLa"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 11,
+                    "postedAt": 1790934120,
+                    "text": "Pump Chasers (sample) call: $CLAWD",
+                    "links": [
+                        "https://dexscreener.com/solana/AfxBQ5jmrpYZDGH1EFYGcaNPwRw5SJoVq3xD95jGfsFQ"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 12,
+                    "postedAt": 1791033360,
+                    "text": "Pump Chasers (sample) call: $PLAGUE",
+                    "links": [
+                        "https://dexscreener.com/solana/9GBXHym9gxDZH3u6UnW71yXaixaBkG8K7EegywH2WQGg"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 13,
+                    "postedAt": 1791137100,
+                    "text": "Pump Chasers (sample) call: $Hoochie",
+                    "links": [
+                        "https://dexscreener.com/solana/Be3GoxV3vt2LMeKNeNVUvJPsX2QuxHwD6CxKDWSUN2YP"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 14,
+                    "postedAt": 1791138000,
+                    "text": "Pump Chasers (sample) call: $SC",
+                    "links": [
+                        "https://dexscreener.com/solana/4Q1qT2NLLeMGLuC3zhnyU3VuuF3Mo7iVRci6aehfm7ct"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 15,
+                    "postedAt": 1791241380,
+                    "text": "Pump Chasers (sample) call: $CT",
+                    "links": [
+                        "https://dexscreener.com/solana/45geU7kk6pkkpyrvGF2LeXLLmxcV2KHNRf2LW83a1EfV"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 16,
+                    "postedAt": 1791244980,
+                    "text": "Pump Chasers (sample) call: $SINU",
+                    "links": [
+                        "https://dexscreener.com/solana/EmkAyziEcFGHEA2EdUWcKk3RLGU7UuAvmVDyK1LRtfAz"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 17,
+                    "postedAt": 1791251460,
+                    "text": "Pump Chasers (sample) call: $CWC",
+                    "links": [
+                        "https://dexscreener.com/solana/HwR53z4z7wR2aXJatRJc1kN83bBSMjRgFPHzzHnwVV2f"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 18,
+                    "postedAt": 1791340980,
+                    "text": "Pump Chasers (sample) call: $OUROCHAT",
+                    "links": [
+                        "https://dexscreener.com/solana/Dq8EtisWEFvVxebrYZdh8TfPjfjdMtP5mJ6q4kazB4XE"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 19,
+                    "postedAt": 1791554940,
+                    "text": "Pump Chasers (sample) call: $SNKRZ",
+                    "links": [
+                        "https://dexscreener.com/solana/HkvYAZV1Mg6kt5KMaA5YBQazZECg21zaZdQEMUiLrjKc"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 20,
+                    "postedAt": 1791575100,
+                    "text": "Pump Chasers (sample) call: $QM",
+                    "links": [
+                        "https://dexscreener.com/solana/F9y6QdpE8bustg617Nv3vTdr13p85mKpbFKwio78tGVT"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 21,
+                    "postedAt": 1791583500,
+                    "text": "Pump Chasers (sample) call: $MogCat",
+                    "links": [
+                        "https://dexscreener.com/solana/YxtU1GoobqDhTbF96hGonyfAJfJ6xKiAfcG6jUG6y58"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 22,
+                    "postedAt": 1791659400,
+                    "text": "Pump Chasers (sample) call: $MARLOW",
+                    "links": [
+                        "https://dexscreener.com/solana/7dxVeS1qHgkLGvm69yEiL3AvWj8UWmq8q7BsgUYkXvao"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 23,
+                    "postedAt": 1791968160,
+                    "text": "Pump Chasers (sample) call: $PSI",
+                    "links": [
+                        "https://dexscreener.com/solana/AumQkWnL6CPnJqH2FRSsgnsAGkJux8sZWsvaV6paPSVm"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 24,
+                    "postedAt": 1792081680,
+                    "text": "Pump Chasers (sample) call: $SAYLOR",
+                    "links": [
+                        "https://dexscreener.com/solana/2xD2qRPDVYA8c76iZFfSjn97DyFLA1j4TTgdauQBhRH5"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 25,
+                    "postedAt": 1792395180,
+                    "text": "Pump Chasers (sample) call: $KIBI",
+                    "links": [
+                        "https://dexscreener.com/solana/FCKuvPND4Msr1z3Yob9zBoCkv7xHoj5DAbeaRRGEGASe"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 26,
+                    "postedAt": 1792491780,
+                    "text": "Pump Chasers (sample) call: $Zoo",
+                    "links": [
+                        "https://dexscreener.com/solana/5wkVy9ef6UhBxQUuprWv92QaBzCsw2DfdEgdMSLkpZSB"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 27,
+                    "postedAt": 1793023500,
+                    "text": "Pump Chasers (sample) call: $Shitcoin",
+                    "links": [
+                        "https://dexscreener.com/solana/9kAhPmrRiBLcujM9jhWNMwcZ6QVwJUYyLCxeUspwXd9w"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 28,
+                    "postedAt": 1793130300,
+                    "text": "Pump Chasers (sample) call: $SI",
+                    "links": [
+                        "https://dexscreener.com/solana/46FB24uEjqKGuXG89V2h36ikLjXft5Cxw54txj2m5vLL"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 29,
+                    "postedAt": 1793873400,
+                    "text": "Pump Chasers (sample) call: $ATH",
+                    "links": [
+                        "https://dexscreener.com/solana/71B66JPgZheUF2dhdp1EPweWiULPqXWzv74J6J59CX4V"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 30,
+                    "postedAt": 1794069180,
+                    "text": "Pump Chasers (sample) call: $BILLY",
+                    "links": [
+                        "https://dexscreener.com/solana/HBvf6pRwqh8i2cG7E3nX7aPzFgkWc9pn9LAwKtKeE3up"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 31,
+                    "postedAt": 1794070920,
+                    "text": "Pump Chasers (sample) call: $BTC",
+                    "links": [
+                        "https://dexscreener.com/solana/CrrYbad77F4KNUBhpnUTUufYHt8gcbGZQhfc2uZaamt7"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 32,
+                    "postedAt": 1794479580,
+                    "text": "Pump Chasers (sample) call: $Blue",
+                    "links": [
+                        "https://dexscreener.com/solana/HxRwiSShY8vkbmprCswwXTCzpwBJu913Ze7eC2StBSLz"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 33,
+                    "postedAt": 1794907200,
+                    "text": "Pump Chasers (sample) call: $Clody",
+                    "links": [
+                        "https://dexscreener.com/solana/GXX2LCyvpM8bgKeLrE1MYq2r3pJAsRKrhNgVqNjNrS5m"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 34,
+                    "postedAt": 1794954240,
+                    "text": "Pump Chasers (sample) call: $ADIN",
+                    "links": [
+                        "https://dexscreener.com/solana/3kuSR3D7VXsBbBJrY8Yd6nS3XdLX9v3jHwwjJy5DX4pu"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 35,
+                    "postedAt": 1795105560,
+                    "text": "Pump Chasers (sample) call: $Buddy",
+                    "links": [
+                        "https://dexscreener.com/solana/6i452NM7t4Jf2E4kCGRVszGHoKmEANaV1s9NDSxkduis"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 36,
+                    "postedAt": 1795452480,
+                    "text": "Pump Chasers (sample) call: $CAPY",
+                    "links": [
+                        "https://dexscreener.com/solana/4WrQUEKjYF8Jm1spukoBy3EcuK6UikKHdgEu4BndzwrW"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 37,
+                    "postedAt": 1795529700,
+                    "text": "Pump Chasers (sample) call: $bearpen",
+                    "links": [
+                        "https://dexscreener.com/solana/EvuspgLNpV6Mb4QMvdHpaNgCYTSvVZ72RWY19vZ5jvzs"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 38,
+                    "postedAt": 1795548180,
+                    "text": "Pump Chasers (sample) call: $3sat",
+                    "links": [
+                        "https://dexscreener.com/solana/oqFeYjsBoMHaUrC5E5gFc6uFaMbRHVgoPb9xwAwx8W3"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 39,
+                    "postedAt": 1795608000,
+                    "text": "Pump Chasers (sample) call: $HONEY",
+                    "links": [
+                        "https://dexscreener.com/solana/7VBB7iCehjUbTfkyh4ZF6yyXgqa92E3jBeF9tnwmboDB"
+                    ],
+                    "codeSpans": []
+                },
+                {
+                    "messageId": 40,
+                    "postedAt": 1795795560,
+                    "text": "Pump Chasers (sample) call: $HOLD",
+                    "links": [
+                        "https://dexscreener.com/solana/HMuaEUbTELDjZmchup4Zzwoz9DeXLirhffgaqCeD9uDr"
+                    ],
+                    "codeSpans": []
+                }
+            ]
+        },
+        {
+            "id": -9003,
+            "title": "Volume Watch (sample)",
+            "rule": "Among tokens CoinGecko lists, calls a token more than 7 days old the first hour its trading volume for the hour passes $250,000, if every hour of the 48 before stayed under that.",
+            "posts": [
+                {
+                    "messageId": 1,
+                    "postedAt": 1791349200,
+                    "text": "RBLXDGRD64AtRamHMFVcjqne3Ar7NLWtFtYNtsrf1cE",
+                    "links": [],
+                    "codeSpans": [
+                        "RBLXDGRD64AtRamHMFVcjqne3Ar7NLWtFtYNtsrf1cE"
+                    ]
+                },
+                {
+                    "messageId": 2,
+                    "postedAt": 1791842400,
+                    "text": "1NJMqVM4PadjuzYmeB7zV7q7DV8oB3ExaQCd9x6KsLz",
+                    "links": [],
+                    "codeSpans": [
+                        "1NJMqVM4PadjuzYmeB7zV7q7DV8oB3ExaQCd9x6KsLz"
+                    ]
+                },
+                {
+                    "messageId": 3,
+                    "postedAt": 1791928800,
+                    "text": "oPAiAikWTaFj9RYoRFD35ccfwhnMcB3ThgBZRHSkjTZ",
+                    "links": [],
+                    "codeSpans": [
+                        "oPAiAikWTaFj9RYoRFD35ccfwhnMcB3ThgBZRHSkjTZ"
+                    ]
+                },
+                {
+                    "messageId": 4,
+                    "postedAt": 1792422000,
+                    "text": "WLDTE73PPdfFFjhpBz8Yuhvx5N45gvgEgyMXqwa3rFn",
+                    "links": [],
+                    "codeSpans": [
+                        "WLDTE73PPdfFFjhpBz8Yuhvx5N45gvgEgyMXqwa3rFn"
+                    ]
+                },
+                {
+                    "messageId": 5,
+                    "postedAt": 1792591200,
+                    "text": "DNq98kymaw7GxhvLDTtrpUTBzi3L2KvnSedutZMyVhbm",
+                    "links": [],
+                    "codeSpans": [
+                        "DNq98kymaw7GxhvLDTtrpUTBzi3L2KvnSedutZMyVhbm"
+                    ]
+                },
+                {
+                    "messageId": 6,
+                    "postedAt": 1793066400,
+                    "text": "thKNTwBkTGX4UzQ2VHfP2BScCzJNh4HzkaYFuS7pump",
+                    "links": [],
+                    "codeSpans": [
+                        "thKNTwBkTGX4UzQ2VHfP2BScCzJNh4HzkaYFuS7pump"
+                    ]
+                },
+                {
+                    "messageId": 7,
+                    "postedAt": 1793120400,
+                    "text": "DEW9dSN6QpWyNthphCpMmAbZP1Q4cEKR9xQXAri98WDP",
+                    "links": [],
+                    "codeSpans": [
+                        "DEW9dSN6QpWyNthphCpMmAbZP1Q4cEKR9xQXAri98WDP"
+                    ]
+                },
+                {
+                    "messageId": 8,
+                    "postedAt": 1793307600,
+                    "text": "Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg",
+                    "links": [],
+                    "codeSpans": [
+                        "Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg"
+                    ]
+                },
+                {
+                    "messageId": 9,
+                    "postedAt": 1793322000,
+                    "text": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+                    "links": [],
+                    "codeSpans": [
+                        "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv"
+                    ]
+                },
+                {
+                    "messageId": 10,
+                    "postedAt": 1793336400,
+                    "text": "2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM",
+                    "links": [],
+                    "codeSpans": [
+                        "2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM"
+                    ]
+                },
+                {
+                    "messageId": 11,
+                    "postedAt": 1793671200,
+                    "text": "v2sv5awjgCV1jgMDz15u8Z7Gk5rwpNpqgrsfJxYpump",
+                    "links": [],
+                    "codeSpans": [
+                        "v2sv5awjgCV1jgMDz15u8Z7Gk5rwpNpqgrsfJxYpump"
+                    ]
+                },
+                {
+                    "messageId": 12,
+                    "postedAt": 1793804400,
+                    "text": "58QyXQ1UDgHh64EiTsCeevVM9cLPqBDNf3qZE6EdfUhZ",
+                    "links": [],
+                    "codeSpans": [
+                        "58QyXQ1UDgHh64EiTsCeevVM9cLPqBDNf3qZE6EdfUhZ"
+                    ]
+                },
+                {
+                    "messageId": 13,
+                    "postedAt": 1793980800,
+                    "text": "537szHV7CTQPiSSHqT4xbtwoESmkiTDpy3hK7q9ZLC1h",
+                    "links": [],
+                    "codeSpans": [
+                        "537szHV7CTQPiSSHqT4xbtwoESmkiTDpy3hK7q9ZLC1h"
+                    ]
+                },
+                {
+                    "messageId": 14,
+                    "postedAt": 1794848400,
+                    "text": "PEAQjk7SRS6rXHVFFmpRr7zrC4g5ZuEebpwTxvaLr3b",
+                    "links": [],
+                    "codeSpans": [
+                        "PEAQjk7SRS6rXHVFFmpRr7zrC4g5ZuEebpwTxvaLr3b"
+                    ]
+                },
+                {
+                    "messageId": 15,
+                    "postedAt": 1794934800,
+                    "text": "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+                    "links": [],
+                    "codeSpans": [
+                        "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g"
+                    ]
+                },
+                {
+                    "messageId": 16,
+                    "postedAt": 1795204800,
+                    "text": "CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp",
+                    "links": [],
+                    "codeSpans": [
+                        "CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp"
+                    ]
+                },
+                {
+                    "messageId": 17,
+                    "postedAt": 1795442400,
+                    "text": "NVDAVuiB7hwd3m5Wa1JuHNovPaPG6BH1QNztbKFxNjv",
+                    "links": [],
+                    "codeSpans": [
+                        "NVDAVuiB7hwd3m5Wa1JuHNovPaPG6BH1QNztbKFxNjv"
+                    ]
+                },
+                {
+                    "messageId": 18,
+                    "postedAt": 1795446000,
+                    "text": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+                    "links": [],
+                    "codeSpans": [
+                        "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS"
+                    ]
+                },
+                {
+                    "messageId": 19,
+                    "postedAt": 1795996800,
+                    "text": "FCNYDB7C2wr2q6dJYbP84ymoQQsy5r7TKsSUcW9DpBfi",
+                    "links": [],
+                    "codeSpans": [
+                        "FCNYDB7C2wr2q6dJYbP84ymoQQsy5r7TKsSUcW9DpBfi"
+                    ]
+                }
+            ]
+        }
+    ]
+}

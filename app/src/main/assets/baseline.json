@@ -1,0 +1,114 @@
+{
+    "version": 1,
+    "generatedAt": 1796836685,
+    "date": "2026-12-09",
+    "seed": 20261209,
+    "method": "Tokens: 766 Solana pools from CoinGecko megafilter, the 20 newest pools in each of 40 equal slices of pool age between 8 and about 83 days (any DEX, no other filter); one pair per token. Each token was scanned once for the hours in which it traded at least $50, then given a random age bucket that still had room and that those hours could serve inside the 90-to-8-day window, and a random call minute inside such an hour. Token age is its top pool's creation time, as the server's resolve reports it. Each pair was graded by the app's own code (:core Grader) from the same candle windows as /v1/candles, with the token's liquidity today. Pairs with no trade within an hour of the call were dropped, as the app does not grade those: 108 of 587 attempts; 169 tokens had no trading hour in any open bucket. Sizes: 75 in UNDER_1H, 75 in H1_TO_24H, 75 in D1_TO_7D, 75 in OLDER. Known biases: megafilter lists pools that still exist and keeps the newest in each slice; only tokens that traded in the window can be drawn, so dead-on-arrival launches are under-counted; OLDER holds only tokens at most about 90 days old; liquidity is today's, not the call's.",
+    "entries": [
+        {
+            "bucket": "UNDER_1H",
+            "horizon": "H1",
+            "n": 75,
+            "median": 9.2162,
+            "mean": 16.8643
+        },
+        {
+            "bucket": "UNDER_1H",
+            "horizon": "D1",
+            "n": 75,
+            "median": 8.604,
+            "mean": 22.2665
+        },
+        {
+            "bucket": "UNDER_1H",
+            "horizon": "D7",
+            "n": 75,
+            "median": 8.2884,
+            "mean": 1373.5278
+        },
+        {
+            "bucket": "H1_TO_24H",
+            "horizon": "H1",
+            "n": 75,
+            "median": 9.9083,
+            "mean": 9.8401
+        },
+        {
+            "bucket": "H1_TO_24H",
+            "horizon": "D1",
+            "n": 75,
+            "median": 8.9916,
+            "mean": 13.2708
+        },
+        {
+            "bucket": "H1_TO_24H",
+            "horizon": "D7",
+            "n": 75,
+            "median": 8.4112,
+            "mean": 18.2176
+        },
+        {
+            "bucket": "D1_TO_7D",
+            "horizon": "H1",
+            "n": 75,
+            "median": 9.9679,
+            "mean": 10.0292
+        },
+        {
+            "bucket": "D1_TO_7D",
+            "horizon": "D1",
+            "n": 75,
+            "median": 9.6898,
+            "mean": 10.8911
+        },
+        {
+            "bucket": "D1_TO_7D",
+            "horizon": "D7",
+            "n": 75,
+            "median": 8.5421,
+            "mean": 10.6581
+        },
+        {
+            "bucket": "OLDER",
+            "horizon": "H1",
+            "n": 75,
+            "median": 9.9452,
+            "mean": 10.0284
+        },
+        {
+            "bucket": "OLDER",
+            "horizon": "D1",
+            "n": 75,
+            "median": 9.6694,
+            "mean": 9.7556
+        },
+        {
+            "bucket": "OLDER",
+            "horizon": "D7",
+            "n": 75,
+            "median": 9.1575,
+            "mean": 9.3319
+        },
+        {
+            "bucket": "ALL",
+            "horizon": "H1",
+            "n": 300,
+            "median": 9.8552,
+            "mean": 11.6905
+        },
+        {
+            "bucket": "ALL",
+            "horizon": "D1",
+            "n": 300,
+            "median": 9.3794,
+            "mean": 14.046
+        },
+        {
+            "bucket": "ALL",
+            "horizon": "D7",
+            "n": 300,
+            "median": 8.6752,
+            "mean": 352.9338
+        }
+    ]
+}

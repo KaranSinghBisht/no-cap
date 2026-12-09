@@ -6,10 +6,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import com.funkatronics.encoders.Base58
+import com.no_cap.data.auth.SessionStore
+import com.no_cap.ui.wallet.WalletClient
 import com.solanamobile.seekerconnect.DappIdentity
 import com.solanamobile.seekerconnect.SeekerConnect
 import com.solanamobile.seekerconnect.SeekerConnectConfig
 import com.solanamobile.seekerconnect.SeekerConnectException
+import com.solanamobile.seekerconnect.SeekerSignInPayload
+import com.solanamobile.seekerconnect.SeekerSignInResult
 import com.solanamobile.seekerconnect.android.MwaSeekerLink
 import com.solanamobile.seekerconnect.android.SharedPreferencesAuthorizationCache
 import com.solanamobile.seekerconnect.compose.SeekerConnectDialogState
@@ -43,8 +47,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         dialogs,
     )
 
+    private val sessions = SessionStore(application)
+
     private val _uiState = MutableStateFlow(WalletUiState())
     val uiState: StateFlow<WalletUiState> = _uiState.asStateFlow()
+
+    val wallet: WalletClient = object : WalletClient {
+        override fun address(): String? = _uiState.value.address
+
+        override suspend fun connect(host: ComponentActivity): String? =
+            seekerConnect.connect(host).accounts.firstOrNull()?.address
+
+        override suspend fun signIn(host: ComponentActivity, payload: SeekerSignInPayload): SeekerSignInResult =
+            seekerConnect.signIn(host, payload)
+    }
 
     init {
         seekerConnect.authorization
@@ -66,6 +82,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun disconnect() = viewModelScope.launch {
+        sessions.clear()
         perform { seekerConnect.disconnect(); null }
     }
 

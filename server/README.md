@@ -1,0 +1,49 @@
+# No Cap server
+
+TypeScript + Hono. Holds the CoinGecko key so the app never sees it. Runs locally with Node and deploys to Vercel Functions (Node runtime): `src/index.ts` default-exports the Hono app, which Vercel detects with no config.
+
+## Endpoints
+`GET /health`, `GET /v1/resolve?a=<addr>,…` (max 30), `GET /v1/candles/{mint}/{minute}`, `GET /v1/sample/live`, `GET /v1/telegram`, `POST /v1/auth/start`, `POST /v1/auth/verify`, `GET /v1/wallet/trades`. See `docs/SPEC.md` section 10. Errors are always `{ "error": { "code", "message" } }`.
+
+### Sign-In With Solana
+- `POST /v1/auth/start` with `{ "address": "<base58>" }` returns `{ domain, statement, uri, version, chainId, nonce, issuedAt, expirationTime, message }`. The `message` is the full SIWS text to sign. The nonce is stateless, valid for 5 minutes and for that address only.
+- `POST /v1/auth/verify` with `{ "address", "signedMessage" (base64 of the exact signed bytes), "signature" (base64, 64 bytes) }` verifies the ed25519 signature and returns `{ "token", "expiresAt" }`. The token is `v1.<payload>.<hmac>`, valid 24 hours. Failures are 401 `bad_signature` | `expired` | `bad_message`.
+- Pass the token as `Authorization: Bearer <token>` on protected routes.
+
+### Wallet trades
+`GET /v1/wallet/trades?from=<unix s>&to=<unix s>` (session required, for the signed-in address). The window is at most 90 days and split into 30-day upstream calls, cursor-paginated, capped at 20 pages (`truncated: true` when the cap is hit). Trades between two quote coins (SOL/USDC/USDT) or two non-quote coins are skipped and counted in `skipped`. Response, oldest first: `{ address, from, to, truncated, skipped, trades: [{ tx, at, side, mint, tokenAmount, usd }] }`. Cache-Control is `private, no-store`.
+
+### Sample live
+`GET /v1/sample/live` runs the Early Birds (sample) rule over real CoinGecko history and returns the calls made in the last 60 minutes, newest first:
+`{ group: { id: -9001, title: "Early Birds (sample)", rule }, calls: [{ mint, symbol, name, pool, calledAt, volumeUsd }], asOf, partial? }`.
+Candidates are the pump.fun / PumpSwap pools CoinGecko lists (`/onchain/pools/megafilter (pump.fun and PumpSwap pools under 2 hours old with at least $20k volume, newest first)`, pages 1 and 2) whose base token ends in `pump` and was created in the last 75 minutes. A call is the end of the first minute whose running `volumeUsd` since launch reaches $50,000, if that minute ends within the token's first hour. The whole answer is cached in memory for 10 minutes (`Cache-Control: public, s-maxage=600, max-age=300`) so many phones polling cost CoinGecko at most one refresh per 10 minutes. At most 35 CoinGecko calls per refresh; if the budget or a 429 stops a refresh early, the partial answer is returned with `partial: true`.
+
+## Environment
+| Variable | Use |
+|---|---|
+| `COINGECKO_API_KEY` | CoinGecko Pro key. Server only, never logged or returned |
+| `TELEGRAM_API_ID`, `TELEGRAM_API_HASH` | served by `/v1/telegram`; 503 `not_configured` when unset |
+| `SESSION_SECRET` | HMAC key for the SIWS nonce and session tokens; 503 `not_configured` when unset |
+| `SIWS_DOMAIN`, `SIWS_URI` | domain and URI in the SIWS prompt (defaults `nocap.app`, `https://nocap.app`) |
+
+Copy `.env.example` to `.env` for a local file. `npm run dev` loads `../../.env` by default (override with `ENV_FILE=/path/to/file`). `.env` files are gitignored.
+
+## Run
+```
+npm install
+npm run dev        # http://localhost:8787, restarts on change
+npm run typecheck
+npm test
+```
+
+## Smoke test (live, uses the real key, local server only)
+```
+npm run dev                # terminal 1
+npm run smoke              # terminal 2: BONK resolve + candles from 10 days ago
+curl "localhost:8787/v1/resolve?a=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
+```
+Do not paste responses from a debugging session that echo request headers. The server never returns upstream text.
+
+## Notes
+- In-memory cache and per-IP limit (120 requests per minute) are per instance, best effort. The CDN `Cache-Control` headers do the real work on Vercel.
+- Cache lifetimes never exceed 24 hours.

@@ -15,3 +15,10 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# TDLib build work folder (scripts/build-tdlib.sh)
+.tdlib-build/
+.omc/
+
+# Build output of every module
+build/
