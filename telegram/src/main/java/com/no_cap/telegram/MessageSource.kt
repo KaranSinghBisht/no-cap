@@ -27,7 +27,8 @@ interface MessageSource {
 sealed interface SourceState {
     data object Starting : SourceState
     data object NeedsPhone : SourceState
-    data class NeedsCode(val sentTo: String) : SourceState
+    /** [how] says how Telegram sent the code ("sms, 5 digits", "a word", …), so the user knows what to type. */
+    data class NeedsCode(val sentTo: String, val how: String = "") : SourceState
     data class NeedsPassword(val hint: String) : SourceState
     data object Ready : SourceState
 

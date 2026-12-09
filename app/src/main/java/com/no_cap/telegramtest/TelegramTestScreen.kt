@@ -64,7 +64,7 @@ private fun Entry(label: String, action: String, onSubmit: (String) -> Unit) {
 private fun describe(state: SourceState): String = when (state) {
     SourceState.Starting -> "starting"
     SourceState.NeedsPhone -> "waiting for a phone number"
-    is SourceState.NeedsCode -> "code sent to ${state.sentTo}"
+    is SourceState.NeedsCode -> "code sent to ${state.sentTo}" + if (state.how.isNotEmpty()) " (${state.how})" else ""
     is SourceState.NeedsPassword -> "two-step password needed"
     SourceState.Ready -> "logged in"
     is SourceState.FinishInTelegram -> "finish ${state.step} in Telegram first"

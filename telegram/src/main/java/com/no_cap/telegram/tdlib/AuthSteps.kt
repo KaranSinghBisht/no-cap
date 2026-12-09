@@ -8,7 +8,7 @@ internal object AuthSteps {
     fun toState(step: TdApi.AuthorizationState): SourceState? = when (step) {
         is TdApi.AuthorizationStateWaitTdlibParameters -> SourceState.Starting
         is TdApi.AuthorizationStateWaitPhoneNumber -> SourceState.NeedsPhone
-        is TdApi.AuthorizationStateWaitCode -> SourceState.NeedsCode(step.codeInfo.phoneNumber)
+        is TdApi.AuthorizationStateWaitCode -> SourceState.NeedsCode(step.codeInfo.phoneNumber, codeKind(step.codeInfo.type))
         is TdApi.AuthorizationStateWaitPassword -> SourceState.NeedsPassword(step.passwordHint)
         is TdApi.AuthorizationStateReady -> SourceState.Ready
         is TdApi.AuthorizationStateWaitEmailAddress,
@@ -20,5 +20,19 @@ internal object AuthSteps {
         is TdApi.AuthorizationStateClosing -> null
         is TdApi.AuthorizationStateClosed -> SourceState.SignedOut
         else -> SourceState.Failed("Telegram asked for a login step this version doesn't know")
+    }
+
+    private fun codeKind(type: TdApi.AuthenticationCodeType?): String = when (type) {
+        is TdApi.AuthenticationCodeTypeSms -> "sms, ${type.length} digits"
+        is TdApi.AuthenticationCodeTypeTelegramMessage -> "in another Telegram app, ${type.length} digits"
+        is TdApi.AuthenticationCodeTypeCall -> "by phone call, ${type.length} digits"
+        is TdApi.AuthenticationCodeTypeFlashCall -> "by flash call"
+        is TdApi.AuthenticationCodeTypeMissedCall -> "by missed call, last ${type.length} digits"
+        is TdApi.AuthenticationCodeTypeFragment -> "on Fragment, ${type.length} digits"
+        is TdApi.AuthenticationCodeTypeSmsWord -> "a word by sms"
+        is TdApi.AuthenticationCodeTypeSmsPhrase -> "a phrase by sms"
+        is TdApi.AuthenticationCodeTypeFirebaseAndroid -> "via Firebase"
+        null -> ""
+        else -> type.javaClass.simpleName
     }
 }
