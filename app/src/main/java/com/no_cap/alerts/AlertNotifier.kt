@@ -31,7 +31,7 @@ class AlertNotifier(private val context: Context) {
 
     private fun build(notice: AlertNotice): android.app.Notification =
         NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_stat_nocap)
             .setContentTitle(notice.title)
             .setContentText(notice.text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(notice.text))
@@ -46,7 +46,7 @@ class AlertNotifier(private val context: Context) {
      */
     private fun summary(): android.app.Notification =
         NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_stat_nocap)
             .setContentTitle("New calls from your groups")
             .setGroup(GROUP_KEY)
             .setGroupSummary(true)

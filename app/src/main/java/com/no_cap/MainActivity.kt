@@ -3,15 +3,16 @@ package com.no_cap
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -35,7 +37,11 @@ import com.no_cap.ui.groups.GroupDetailScreen
 import com.no_cap.ui.groups.GroupsScreen
 import com.no_cap.ui.groups.GroupsViewModel
 import com.no_cap.ui.groups.RowStatus
+import com.no_cap.ui.common.InkButton
+import com.no_cap.ui.common.PaperSheet
+import com.no_cap.ui.theme.NoCapColors
 import com.no_cap.ui.theme.NoCapTheme
+import com.no_cap.ui.theme.NoCapType
 import com.no_cap.ui.wallet.WalletTab
 import com.no_cap.ui.wallet.WalletViewModel
 import com.solanamobile.seekerconnect.compose.SeekerConnectDialogs
@@ -45,7 +51,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        val paper = NoCapColors.paper.toArgb()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(paper, paper),
+        )
         openedAlert.value = AlertIntent.read(intent)
 
         setContent {
@@ -62,6 +72,8 @@ class MainActivity : ComponentActivity() {
                 }
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
+                    containerColor = NoCapColors.desk,
+                    contentColor = NoCapColors.ink,
                     bottomBar = { TabBar(tab) { tab = it } },
                 ) { innerPadding ->
                     val body = Modifier.padding(innerPadding)
@@ -80,7 +92,7 @@ class MainActivity : ComponentActivity() {
                             onGrade = walletModel::grade,
                             modifier = body,
                         )
-                        Tab.Telegram -> TelegramTestSection(body)
+                        Tab.Telegram -> PaperSheet(body) { TelegramTestSection(Modifier.fillMaxSize()) }
                     }
                 }
                 SeekerConnectDialogs(viewModel.dialogs)
@@ -105,9 +117,20 @@ private enum class Tab(val label: String) { Groups("Groups"), Wallet("Wallet"), 
 
 @Composable
 private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
-    NavigationBar {
+    NavigationBar(containerColor = NoCapColors.paper, contentColor = NoCapColors.ink) {
         Tab.entries.filter { it != Tab.Telegram || BuildConfig.DEBUG }.forEach { tab ->
-            NavigationBarItem(selected = tab == selected, onClick = { onSelect(tab) }, icon = {}, label = { Text(tab.label) }, alwaysShowLabel = true)
+            NavigationBarItem(
+                selected = tab == selected,
+                onClick = { onSelect(tab) },
+                icon = {},
+                label = { Text(tab.label, style = NoCapType.button) },
+                alwaysShowLabel = true,
+                colors = NavigationBarItemDefaults.colors(
+                    selectedTextColor = NoCapColors.ink,
+                    unselectedTextColor = NoCapColors.inkSoft,
+                    indicatorColor = NoCapColors.desk,
+                ),
+            )
         }
     }
 }
@@ -170,7 +193,7 @@ private fun TelegramTestSection(modifier: Modifier = Modifier) {
     val ui by telegram.ui.collectAsStateWithLifecycle()
     Column(modifier) {
         if (ui.tdlibVersion == null && ui.error == null) {
-            Button(onClick = telegram::start, modifier = Modifier.padding(16.dp)) { Text("Start Telegram test") }
+            InkButton("Start Telegram test", onClick = telegram::start, modifier = Modifier.padding(16.dp))
         } else {
             TelegramTestScreen(ui, telegram::submitPhone, telegram::submitCode, telegram::submitPassword, telegram::loadGroups, telegram::registerTestAccount)
         }

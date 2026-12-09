@@ -1,30 +1,36 @@
 package com.no_cap.ui.groups
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.no_cap.core.grade.GradeState
 import com.no_cap.core.grade.HorizonGrade
 import com.no_cap.core.verdict.Verdict
+import com.no_cap.ui.theme.NoCapColors
+import com.no_cap.ui.theme.NoCapType
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Everything about how the groups screens look lives here, until the visual direction is chosen. */
+data class GradeMark(val letter: String, val word: String, val description: String)
+
+/** Colours, type, and the words on the groups screens. */
 object GroupsStyle {
-    val padding = 16.dp
+    val padding = 14.dp
     val gap = 8.dp
+    val tight = 4.dp
+
+    const val MASTHEAD = "NO CAP"
+    const val STUDENT = "STUDENT"
+    const val BRAGGING = "Bragging check:"
+    const val SIGN_OFF = "Signed, a friend who checked the receipts"
 
     @Composable
-    fun verdictColor(verdict: Verdict): Color = when (verdict) {
-        Verdict.NO_CAP -> Color(0xFF2E7D32)
-        Verdict.MID -> Color(0xFFB26A00)
-        Verdict.CAP -> Color(0xFFC62828)
-        Verdict.TOO_FEW -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    fun verdictColor(verdict: Verdict): Color = NoCapColors.verdictInk(verdict)
 
     fun verdictLabel(verdict: Verdict): String = when (verdict) {
         Verdict.NO_CAP -> "No cap"
@@ -33,9 +39,19 @@ object GroupsStyle {
         Verdict.TOO_FEW -> "Too few to judge"
     }
 
+    fun gradeMark(verdict: Verdict): GradeMark = when (verdict) {
+        Verdict.NO_CAP -> GradeMark("A", "NO CAP", "Grade A, no cap")
+        Verdict.MID -> GradeMark("C−", "MID", "Grade C minus, mid")
+        Verdict.CAP -> GradeMark("F", "CAP", "Grade F, cap")
+        Verdict.TOO_FEW -> GradeMark("Inc.", "TOO FEW", "Grade Inc., too few")
+    }
+
     private val timeFormat = DateTimeFormatter.ofPattern("MMM d, HH:mm", Locale.getDefault()).withZone(ZoneId.systemDefault())
+    private val monthFormat = DateTimeFormatter.ofPattern("MMM yyyy", Locale.US)
 
     fun time(at: Instant): String = timeFormat.format(at)
+
+    fun reportMonth(today: LocalDate = LocalDate.now()): String = monthFormat.format(today)
 
     /** "updated 5 min ago". Whole minutes, and 0 when the report was just saved. */
     fun updatedAgo(at: Instant, now: Instant = Instant.now()): String {
@@ -52,4 +68,13 @@ object GroupsStyle {
         GradeState.NO_TRADES -> "NO_TRADES"
         GradeState.UNKNOWN -> "n/a"
     }
+
+    @Composable fun mastheadStyle(): TextStyle = NoCapType.masthead
+    @Composable fun subtitleStyle(): TextStyle = NoCapType.subtitle
+    @Composable fun nameStyle(): TextStyle = NoCapType.name
+    @Composable fun bodyStyle(): TextStyle = NoCapType.body
+    @Composable fun largeStyle(): TextStyle = NoCapType.bodyLarge
+    @Composable fun smallStyle(): TextStyle = NoCapType.small
+    @Composable fun creditStyle(): TextStyle = NoCapType.credit
+    @Composable fun labelStyle(): TextStyle = NoCapType.label
 }

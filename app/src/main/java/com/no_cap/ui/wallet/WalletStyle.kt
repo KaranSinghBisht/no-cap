@@ -1,10 +1,13 @@
 package com.no_cap.ui.wallet
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.no_cap.core.verdict.Verdict
+import com.no_cap.ui.groups.GroupsStyle
+import com.no_cap.ui.theme.NoCapColors
+import com.no_cap.ui.theme.NoCapType
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -12,23 +15,13 @@ import java.util.Locale
 
 /** Colours and sizes for the wallet tab. */
 object WalletStyle {
-    val padding = 16.dp
+    val padding = 14.dp
     val gap = 8.dp
 
     @Composable
-    fun verdictColor(verdict: Verdict): Color = when (verdict) {
-        Verdict.NO_CAP -> Color(0xFF2E7D32)
-        Verdict.MID -> Color(0xFFB26A00)
-        Verdict.CAP -> Color(0xFFC62828)
-        Verdict.TOO_FEW -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    fun verdictColor(verdict: Verdict): Color = NoCapColors.verdictInk(verdict)
 
-    fun verdictLabel(verdict: Verdict): String = when (verdict) {
-        Verdict.NO_CAP -> "No cap"
-        Verdict.MID -> "Mid"
-        Verdict.CAP -> "Cap"
-        Verdict.TOO_FEW -> "Too few to judge"
-    }
+    fun verdictLabel(verdict: Verdict): String = GroupsStyle.verdictLabel(verdict)
 
     private val timeFormat = DateTimeFormatter.ofPattern("MMM d, HH:mm", Locale.getDefault())
         .withZone(ZoneId.systemDefault())
@@ -47,4 +40,10 @@ object WalletStyle {
         1 -> "1 pick couldn't be priced"
         else -> "$failed picks couldn't be priced"
     }
+
+    @Composable fun titleStyle(): TextStyle = NoCapType.heading
+    @Composable fun nameStyle(): TextStyle = NoCapType.name
+    @Composable fun bodyStyle(): TextStyle = NoCapType.body
+    @Composable fun largeStyle(): TextStyle = NoCapType.bodyLarge
+    @Composable fun smallStyle(): TextStyle = NoCapType.small
 }

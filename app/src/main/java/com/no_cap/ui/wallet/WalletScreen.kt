@@ -3,18 +3,15 @@ package com.no_cap.ui.wallet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.no_cap.WalletUiState
+import com.no_cap.ui.common.InkButton
+import com.no_cap.ui.theme.NoCapColors
 import com.no_cap.ui.theme.NoCapTheme
 import com.solanamobile.seekerconnect.compose.SeekerConnectButton
 
@@ -28,39 +25,31 @@ fun WalletScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(WalletStyle.gap, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            text = "No Cap + Seeker Connect",
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-        )
-        if (state.address == null) {
-            SeekerConnectButton(onClick = onConnect, enabled = !state.isLoading)
-        } else {
-            Text(
-                text = "Connected: ${state.address.take(4)}…${state.address.takeLast(4)}",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Button(onClick = onSignMessage, enabled = !state.isLoading) {
-                Text("Sign message")
-            }
-            OutlinedButton(onClick = onDisconnect, enabled = !state.isLoading) {
-                Text("Disconnect")
-            }
-        }
-        state.message?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodySmall,
-                textAlign = TextAlign.Center,
-            )
-        }
+        Text("No Cap + Seeker Connect", style = WalletStyle.titleStyle(), textAlign = TextAlign.Center, color = NoCapColors.ink)
+        WalletActions(state, onConnect, onSignMessage, onDisconnect)
+        state.message?.let { Text(it, style = WalletStyle.smallStyle(), textAlign = TextAlign.Center) }
     }
+}
+
+@Composable
+private fun WalletActions(
+    state: WalletUiState,
+    onConnect: () -> Unit,
+    onSignMessage: () -> Unit,
+    onDisconnect: () -> Unit,
+) {
+    val address = state.address
+    if (address == null) {
+        SeekerConnectButton(onClick = onConnect, enabled = !state.isLoading)
+        return
+    }
+    Text("Connected: ${address.take(4)}…${address.takeLast(4)}", style = WalletStyle.largeStyle())
+    InkButton("Sign message", onClick = onSignMessage, enabled = !state.isLoading)
+    InkButton("Disconnect", onClick = onDisconnect, filled = false, enabled = !state.isLoading)
 }
 
 @Preview(showBackground = true)

@@ -1,9 +1,12 @@
 package com.no_cap.ui.call
 
+import com.no_cap.core.grade.Candle
 import com.no_cap.core.grade.GradeState
 import com.no_cap.core.grade.HorizonGrade
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.ZoneOffset
@@ -27,11 +30,33 @@ class CallCopyTest {
         assertEquals("Peaked at $21.40.", CallCopy.peakLine(21.4, null))
         assertEquals("Peaked at $21.40, under 1 h after the entry.", CallCopy.peakLine(21.4, 120))
         assertNull(CallCopy.peakLine(null, 3 * 3600))
+        assertEquals("Peaked at $1.90, 2 h after the entry. See me.", CallCopy.peakLine(1.9, 2 * 3600, seeMe = true))
+    }
+
+    @Test fun seeMeAndQuizMarks() {
+        assertTrue(CallCopy.seeMe(HorizonGrade(GradeState.GRADED, paper = 6.0, value = 4.9)))
+        assertFalse(CallCopy.seeMe(HorizonGrade(GradeState.GRADED, paper = 4.0, value = 5.0)))
+        assertFalse(CallCopy.seeMe(HorizonGrade(GradeState.TOO_NEW)))
+        assertEquals(QuizMark.TICK, CallCopy.quizMark(HorizonGrade(GradeState.GRADED, paper = 13.8, value = 13.8)))
+        assertEquals(QuizMark.CROSS, CallCopy.quizMark(HorizonGrade(GradeState.GRADED, paper = 6.2, value = 6.2)))
+        assertNull(CallCopy.quizMark(HorizonGrade(GradeState.GRADED, paper = 10.0, value = 10.0)))
+        assertNull(CallCopy.quizMark(HorizonGrade(GradeState.TOO_NEW)))
     }
 
     @Test fun entrySampleAndMint() {
-        assertEquals("Entry 1 min after the post: $10 at $0.0000123", CallCopy.entryLine(0.0000123))
-        assertEquals("Entry 1 min after the post: no trade", CallCopy.entryLine(null))
+        val post = 1_700_000_000L
+        assertEquals("Entry 1 min after the post: $10 at $0.0000123", CallCopy.entryText(0.0000123, null, post))
+        assertEquals("Entry 1 min after the post: loading…", CallCopy.entryText(null, null, post))
+        assertEquals("Entry 1 min after the post: no trade in the first hour", CallCopy.entryText(null, emptyList(), post))
+        val from = post + 60
+        val minutes = listOf(
+            Candle(post, 9.0, 9.0, 9.0, 9.0, 1.0),
+            Candle(from + 120, 1.5, 1.5, 1.5, 1.5, 1.0),
+            Candle(from, 1.25, 1.25, 1.25, 1.25, 1.0),
+            Candle(from + 3600, 8.0, 8.0, 8.0, 8.0, 1.0),
+        )
+        assertEquals("Entry 1 min after the post: $10 at $1.25", CallCopy.entryText(null, minutes, post))
+        assertEquals("Entry 1 min after the post: $10 at $2", CallCopy.entryText(2.0, minutes, post))
         assertEquals("Sample post, written by this rule: first mint in the message", CallCopy.sampleLine("first mint in the message"))
         assertEquals("BONK", CallCopy.symbolOrMint("BONK", "AbcdEFGHwxyz"))
         assertEquals("Abcd…wxyz", CallCopy.symbolOrMint(null, "AbcdEFGHwxyz"))

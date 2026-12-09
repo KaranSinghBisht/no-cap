@@ -2,15 +2,16 @@ package com.no_cap.ui.call
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,7 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.no_cap.core.grade.HorizonGrade
 import com.no_cap.grading.CallReport
+import com.no_cap.ui.common.InkButton
+import com.no_cap.ui.common.PaperSheet
+import com.no_cap.ui.groups.AttributionFooter
+import com.no_cap.ui.theme.NoCapColors
 
 @Composable
 fun CallScreen(
@@ -37,33 +43,38 @@ fun CallScreen(
     val chart: CallViewModel = viewModel(key = "${call.mint}:$postMinute", factory = factory)
     val phase by chart.phase.collectAsStateWithLifecycle()
     val postSec = ChartMath.minuteStart(call.postedAt.epochSecond)
+    val minutes = (phase as? ChartPhase.Ready)?.candles?.minute
     val layout = (phase as? ChartPhase.Ready)?.let { ready ->
         ChartMath.buildChart(ready.candles, postSec, call.entryPrice, ChartMath.gradedHorizons(call.h1, call.d1, call.d7))
     }
-    Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(CallStyle.padding),
-        verticalArrangement = Arrangement.spacedBy(CallStyle.sectionGap),
-    ) {
-        OutlinedButton(onClick = onBack, colors = CallStyle.backButtonColors()) {
-            Text("Back", style = CallStyle.buttonStyle())
+    PaperSheet(modifier) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(CallStyle.sectionGap),
+        ) {
+            Header(call, groupTitle, CallCopy.entryText(call.entryPrice, minutes, postSec), onBack)
+            ChartSlot(phase, layout, chart::load)
+            Values(call, layout?.peakSecondsAfterEntry)
+            Source(rule, canOpenPost, onOpenPost)
+            AttributionFooter()
         }
-        Header(call, groupTitle)
-        ChartSlot(phase, layout, chart::load)
-        Values(call, layout?.peakSecondsAfterEntry)
-        Source(rule, canOpenPost, onOpenPost)
-        Footer()
     }
 }
 
 @Composable
-private fun Header(call: CallReport, groupTitle: String) {
+private fun Header(call: CallReport, groupTitle: String, entry: String, onBack: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(CallStyle.gap)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(CallStyle.QUIZ, style = CallStyle.labelStyle(), color = CallStyle.mutedColor())
+            InkButton("‹ Back", onClick = onBack, filled = false)
+        }
         Text(CallCopy.symbolOrMint(call.symbol, call.mint), style = CallStyle.titleStyle(), color = CallStyle.textColor())
         val name = call.name?.trim()?.takeIf { it.isNotEmpty() && it != call.symbol }
         if (name != null) Text(name, style = CallStyle.bodyStyle(), color = CallStyle.textColor())
-        Text(groupTitle, style = CallStyle.bodyStyle(), color = CallStyle.mutedColor())
+        Text("Called by $groupTitle", style = CallStyle.italicStyle(), color = CallStyle.textColor())
+        Text(entry, style = CallStyle.bodyStyle(), color = CallStyle.textColor())
         Text(CallStyle.postTime(call.postedAt), style = CallStyle.smallStyle(), color = CallStyle.mutedColor())
-        Text(CallCopy.entryLine(call.entryPrice), style = CallStyle.bodyStyle(), color = CallStyle.textColor())
+        Text(CallStyle.WORKING, style = CallStyle.italicStyle(), color = CallStyle.textColor())
     }
 }
 
@@ -93,27 +104,37 @@ private fun ChartStatus(title: String, detail: String?, onRetry: (() -> Unit)?, 
         if (loading) CircularProgressIndicator(color = CallStyle.progressColor())
         Text(title, style = CallStyle.bodyStyle(), color = CallStyle.textColor(), textAlign = TextAlign.Center)
         if (detail != null) Text(detail, style = CallStyle.smallStyle(), color = CallStyle.mutedColor(), textAlign = TextAlign.Center)
-        if (onRetry != null) RetryButton(onRetry)
-    }
-}
-
-@Composable
-private fun RetryButton(onRetry: () -> Unit) {
-    Button(onClick = onRetry, colors = CallStyle.filledButtonColors()) {
-        Text("Retry", style = CallStyle.buttonStyle())
+        if (onRetry != null) InkButton("Retry", onClick = onRetry)
     }
 }
 
 @Composable
 private fun Values(call: CallReport, peakAfter: Long?) {
-    Column(verticalArrangement = Arrangement.spacedBy(CallStyle.gap)) {
+    Column {
         if (call.failed) Text("Prices unavailable", style = CallStyle.bodyStyle(), color = CallStyle.errorColor())
-        Text(CallCopy.horizonLine("1 hour", call.h1), style = CallStyle.bodyStyle(), color = CallStyle.textColor())
-        Text(CallCopy.horizonLine("1 day", call.d1), style = CallStyle.bodyStyle(), color = CallStyle.textColor())
-        Text(CallCopy.horizonLine("7 days", call.d7), style = CallStyle.bodyStyle(), color = CallStyle.textColor())
-        val peak = CallCopy.peakLine(call.peakValue, peakAfter)
-        if (peak != null) Text(peak, style = CallStyle.bodyStyle(), color = CallStyle.textColor())
+        HorizontalDivider(thickness = CallStyle.tableRule, color = NoCapColors.ink)
+        HorizonRow("1 hour", call.h1)
+        HorizonRow("1 day", call.d1)
+        HorizonRow("7 days", call.d7)
+        val peak = CallCopy.peakLine(call.peakValue, peakAfter, CallCopy.seeMe(call.d7))
+        if (peak != null) {
+            Text(peak, style = CallStyle.handStyle(), color = CallStyle.penColor(), modifier = Modifier.padding(top = CallStyle.gap))
+        }
     }
+}
+
+@Composable
+private fun HorizonRow(title: String, grade: HorizonGrade) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = CallStyle.rowHeight),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CallStyle.gap),
+    ) {
+        Text(CallCopy.horizonLine(title, grade), style = CallStyle.bodyStyle(), color = CallStyle.textColor(), modifier = Modifier.weight(1f))
+        val mark = CallCopy.quizMark(grade)
+        if (mark != null) QuizGlyph(mark)
+    }
+    HorizontalDivider(thickness = CallStyle.rowRule, color = NoCapColors.ink)
 }
 
 @Composable
@@ -122,18 +143,6 @@ private fun Source(rule: String?, canOpenPost: Boolean, onOpenPost: () -> Unit) 
     if (stated == null && !canOpenPost) return
     Column(verticalArrangement = Arrangement.spacedBy(CallStyle.gap)) {
         if (stated != null) Text(CallCopy.sampleLine(stated), style = CallStyle.bodyStyle(), color = CallStyle.textColor())
-        if (canOpenPost) {
-            Button(onClick = onOpenPost, colors = CallStyle.filledButtonColors()) {
-                Text("Open the post in Telegram", style = CallStyle.buttonStyle())
-            }
-        }
-    }
-}
-
-@Composable
-private fun Footer() {
-    Column(verticalArrangement = Arrangement.spacedBy(CallStyle.gap)) {
-        Text("On-chain data provided by GeckoTerminal", style = CallStyle.smallStyle(), color = CallStyle.mutedColor())
-        Text("Values and verdicts by No Cap", style = CallStyle.smallStyle(), color = CallStyle.mutedColor())
+        if (canOpenPost) InkButton("Open the post in Telegram", onClick = onOpenPost, filled = false, underlined = true, modifier = Modifier.fillMaxWidth())
     }
 }

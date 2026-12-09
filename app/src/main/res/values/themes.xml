@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <style name="Theme.NoCap" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.NoCap" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#E2D3AA</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">#F5EBD0</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
 </resources>

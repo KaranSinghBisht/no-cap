@@ -83,6 +83,20 @@ class ChartMathTest {
         assertEquals(1, gap.missingHours)
     }
 
+    @Test fun entryOpenIsTheFirstMinuteAfterThePost() {
+        val from = post + ChartMath.MINUTE
+        val minutes = listOf(
+            candle(post, 9.0),
+            candle(from + 180, 1.5),
+            candle(from, 0.0),
+            candle(from + 90, 2.0),
+            candle(from + 60 * ChartMath.MINUTE, 8.0),
+        )
+        assertEquals(2.0, ChartMath.entryOpen(minutes, post)!!, 0.0)
+        assertNull(ChartMath.entryOpen(emptyList(), post))
+        assertNull(ChartMath.entryOpen(listOf(candle(post, 3.0)), post))
+    }
+
     @Test fun postMarkSitsOnThePostMinute() {
         val postedAt = post + 30
         assertEquals(post, ChartMath.minuteStart(postedAt))

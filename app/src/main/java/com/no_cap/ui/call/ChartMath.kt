@@ -28,7 +28,7 @@ enum class MarkKind { POST, ENTRY, HORIZON, PEAK }
 data class FractionPoint(val x: Double, val y: Double, val price: Double)
 
 /** [y] is null for the post line, which spans the chart. Fractions run from 0 to 1. */
-data class FractionMark(val kind: MarkKind, val x: Double, val y: Double?, val label: String)
+data class FractionMark(val kind: MarkKind, val x: Double, val y: Double?, val label: String, val price: Double? = null)
 
 /** [at] is a y fraction for a price tick and an x fraction for a time tick. */
 data class FractionTick(val at: Double, val label: String)
@@ -186,6 +186,9 @@ object ChartMath {
         return HorizonMark(label, seconds, paper)
     }
 
+    /** Open of the first minute candle at or after the minute following [postSec], within 60 minutes. */
+    fun entryOpen(minute: List<Candle>, postSec: Long): Double? = findEntry(minute, postSec)?.open
+
     /** Same entry window as [com.no_cap.core.grade.Grader]: the first minute candle in the hour after the post. */
     private fun findEntry(minute: List<Candle>, postSec: Long): Candle? {
         val from = postSec + MINUTE
@@ -276,6 +279,7 @@ object ChartMath {
         xFraction(mark.t, window.start, window.end),
         mark.price?.let { yFraction(it, low, high, log) },
         mark.label,
+        mark.price,
     )
 
     private fun priceTickList(low: Double, high: Double, log: Boolean): List<FractionTick> {

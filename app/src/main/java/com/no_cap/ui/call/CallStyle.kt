@@ -2,13 +2,14 @@ package com.no_cap.ui.call
 
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.no_cap.ui.groups.GroupsStyle
+import com.no_cap.ui.theme.NoCapColors
+import com.no_cap.ui.theme.NoCapType
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -23,6 +24,8 @@ data class ChartSizes(
     val entry: Dp,
     val horizon: Dp,
     val peak: Dp,
+    val ring: Dp,
+    val ringStroke: Dp,
     val yAxis: Dp,
     val xAxis: Dp,
     val inset: Dp,
@@ -43,20 +46,29 @@ data class ChartColors(
 object CallStyle {
     val padding = GroupsStyle.padding
     val gap = GroupsStyle.gap
-    val sectionGap = GroupsStyle.padding
+    val sectionGap = GroupsStyle.gap
+    val rowRule = 1.dp
+    val tableRule = 1.5.dp
+    val rowHeight = 40.dp
+
+    const val QUIZ = "POP QUIZ"
+    const val WORKING = "Show your working."
+    const val POST_NOTE = "the post (you in, 1 min later)"
 
     val sizes = ChartSizes(
-        height = 240.dp,
-        line = 2.dp,
+        height = 236.dp,
+        line = 2.4.dp,
         frame = 1.dp,
         dashOn = 6.dp,
         dashOff = 4.dp,
         entry = 5.dp,
         horizon = 3.5.dp,
-        peak = 5.dp,
-        yAxis = 84.dp,
-        xAxis = 32.dp,
-        inset = 8.dp,
+        peak = 6.dp,
+        ring = 8.dp,
+        ringStroke = 2.4.dp,
+        yAxis = 72.dp,
+        xAxis = 22.dp,
+        inset = 6.dp,
         labelGap = 4.dp,
     )
 
@@ -65,36 +77,39 @@ object CallStyle {
     /** English weekday and month, in [zone]. "Tue Dec 8, 2:20 PM". */
     fun postTime(at: Instant, zone: ZoneId = ZoneId.systemDefault()): String = postFormat.withZone(zone).format(at)
 
-    @Composable fun titleStyle(): TextStyle = MaterialTheme.typography.headlineSmall
+    @Composable fun titleStyle(): TextStyle = NoCapType.callTitle
+    @Composable fun bodyStyle(): TextStyle = NoCapType.body
+    @Composable fun italicStyle(): TextStyle = NoCapType.italic
+    @Composable fun smallStyle(): TextStyle = NoCapType.small
+    @Composable fun labelStyle(): TextStyle = NoCapType.label
+    @Composable fun buttonStyle(): TextStyle = NoCapType.button
+    @Composable fun noteStyle(): TextStyle = NoCapType.note
+    @Composable fun handStyle(): TextStyle = NoCapType.handLarge
 
-    @Composable fun bodyStyle(): TextStyle = MaterialTheme.typography.bodyMedium
+    @Composable fun textColor(): Color = NoCapColors.ink
+    @Composable fun mutedColor(): Color = NoCapColors.inkSoft
+    @Composable fun errorColor(): Color = NoCapColors.redInk
+    @Composable fun penColor(): Color = NoCapColors.redInk
+    @Composable fun progressColor(): Color = NoCapColors.ink
 
-    @Composable fun smallStyle(): TextStyle = MaterialTheme.typography.bodySmall
+    @Composable fun filledButtonColors(): ButtonColors = ButtonDefaults.buttonColors(
+        containerColor = NoCapColors.ink,
+        contentColor = NoCapColors.paper,
+    )
 
-    @Composable fun labelStyle(): TextStyle = MaterialTheme.typography.labelSmall
-
-    @Composable fun buttonStyle(): TextStyle = MaterialTheme.typography.labelLarge
-
-    @Composable fun textColor(): Color = MaterialTheme.colorScheme.onSurface
-
-    @Composable fun mutedColor(): Color = MaterialTheme.colorScheme.onSurfaceVariant
-
-    @Composable fun errorColor(): Color = MaterialTheme.colorScheme.error
-
-    @Composable fun progressColor(): Color = MaterialTheme.colorScheme.primary
-
-    @Composable fun filledButtonColors(): ButtonColors = ButtonDefaults.buttonColors()
-
-    @Composable fun backButtonColors(): ButtonColors = ButtonDefaults.outlinedButtonColors()
+    @Composable fun backButtonColors(): ButtonColors = ButtonDefaults.buttonColors(
+        containerColor = NoCapColors.paper,
+        contentColor = NoCapColors.ink,
+    )
 
     @Composable
     fun chartColors(): ChartColors = ChartColors(
-        line = MaterialTheme.colorScheme.primary,
-        post = MaterialTheme.colorScheme.outline,
-        entry = MaterialTheme.colorScheme.primary,
-        horizon = MaterialTheme.colorScheme.secondary,
-        peak = MaterialTheme.colorScheme.tertiary,
-        grid = MaterialTheme.colorScheme.outlineVariant,
-        label = MaterialTheme.colorScheme.onSurfaceVariant,
+        line = NoCapColors.ink,
+        post = NoCapColors.redInk,
+        entry = NoCapColors.redInk,
+        horizon = NoCapColors.inkSoft,
+        peak = NoCapColors.greenInk,
+        grid = NoCapColors.rule,
+        label = NoCapColors.inkSoft,
     )
 }
