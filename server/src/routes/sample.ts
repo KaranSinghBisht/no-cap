@@ -15,7 +15,7 @@ const GROUP = {
   id: -9001,
   title: "Early Birds (sample)",
   rule:
-    "Among new pump.fun tokens CoinGecko lists, calls a token the minute its trading volume since launch passes $50,000, if that happens within its first hour.",
+    "Among new pump.fun tokens CoinGecko lists, calls a token the minute its trading volume since launch passes $10,000, if that happens within its first hour.",
 };
 
 const BUDGET = 35;
@@ -23,7 +23,7 @@ const ANSWER_WINDOW_SECONDS = 3600;
 const FIRST_HOUR_SECONDS = 3600;
 const CACHE_TTL_SECONDS = 600;
 const BROWSER_MAX_AGE = 300;
-const VOLUME_THRESHOLD_USD = 50_000;
+const VOLUME_THRESHOLD_USD = 10_000;
 const CANDLE_LIMIT = 120;
 const KEY = "live";
 
@@ -72,7 +72,7 @@ function toCandles(res: CgOhlcv | null): Candle[] {
 }
 
 /**
- * The first minute whose running volume reaches $50,000. Returns the call at the
+ * The first minute whose running volume reaches $10,000. Returns the call at the
  * end of that minute, or null when the crossing falls after the token's first hour.
  */
 function findCall(candles: Candle[], createdAtSec: number): { calledAt: number; volumeUsd: number } | null {

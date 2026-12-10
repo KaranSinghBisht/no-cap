@@ -148,6 +148,8 @@ export function verifySessionToken(token: string, secret: string, nowSec: number
   if (parts.length !== 3 || parts[0] !== "v1") return null;
   const json = fromBase64Url(parts[1] ?? "");
   const mac = fromBase64Url(parts[2] ?? "");
+  // Accept only the canonical encoding: base64url's last character carries padding bits a decoder ignores.
+  if (parts[2] !== toBase64Url(mac) || parts[1] !== toBase64Url(json)) return null;
   if (json.length === 0 || mac.length !== MAC_LEN || !timingSafeEqual(mac, hmac(secret, json))) return null;
   let payload: SessionPayload;
   try {

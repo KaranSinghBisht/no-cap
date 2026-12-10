@@ -6,6 +6,7 @@ import { assetlinksRoute } from "./routes/assetlinks.js";
 import { authRoute } from "./routes/auth.js";
 import { candlesRoute } from "./routes/candles.js";
 import { pagesRoute } from "./routes/pages.js";
+import { pricesRoute } from "./routes/prices.js";
 import { resolveRoute } from "./routes/resolve.js";
 import { sampleRoute } from "./routes/sample.js";
 import { telegramRoute } from "./routes/telegram.js";
@@ -18,6 +19,7 @@ export function createApp(limitPerMinute = 120) {
   app.route("/", pagesRoute);
   app.route("/.well-known/assetlinks.json", assetlinksRoute);
   app.route("/v1/resolve", resolveRoute);
+  app.route("/v1/prices", pricesRoute);
   app.route("/v1/sample", sampleRoute);
   app.route("/v1/candles", candlesRoute);
   app.route("/v1/telegram", telegramRoute);

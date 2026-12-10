@@ -34,9 +34,10 @@ fun YouGradedScreen(
     modifier: Modifier = Modifier,
 ) {
     when (val phase = ui.phase) {
-        is YouPhase.Ready -> GradedList(phase, onGrade, modifier)
+        is YouPhase.Ready -> GradedList(phase, ui.followingCost, onGrade, modifier)
         else -> Column(modifier, verticalArrangement = Arrangement.spacedBy(WalletStyle.gap)) {
             PhaseBody(ui, onGrade, onSignIn)
+            FollowingCostSection(ui.followingCost)
         }
     }
 }
@@ -94,13 +95,14 @@ private fun GradingProgress(phase: YouPhase.Grading) {
 }
 
 @Composable
-private fun GradedList(phase: YouPhase.Ready, onGrade: () -> Unit, modifier: Modifier) {
+private fun GradedList(phase: YouPhase.Ready, followingCost: FollowingCostUi, onGrade: () -> Unit, modifier: Modifier) {
     val outcome = phase.outcome
     LazyColumn(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(WalletStyle.gap)) {
         item { InkButton("Grade my picks", onClick = onGrade) }
         item { Summary(outcome) }
         items(outcome.rows.sortedByDescending { it.at }, key = { it.mint + it.at.toEpochMilli() }) { PickCard(it) }
         if (outcome.summary != null) item { AttributionFooter() }
+        item { FollowingCostSection(followingCost) }
     }
 }
 

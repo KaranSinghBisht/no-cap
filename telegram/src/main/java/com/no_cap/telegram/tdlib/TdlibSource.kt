@@ -59,6 +59,13 @@ class TdlibSource(private val config: TdlibConfig) : MessageSource {
     /** One round trip to Telegram's servers that works before login (it asks which country the IP is in). */
     suspend fun ping(): Result<Unit> = attempt { client.send(TdApi.GetCountryCode()) }
 
+    /** The signed-in account's first name. The phone number on that record is not read. */
+    suspend fun firstName(): Result<String> = try {
+        Result.success(client.send(TdApi.GetMe()).firstName ?: "")
+    } catch (e: TdException) {
+        Result.failure(e)
+    }
+
     override suspend fun groups(): List<GroupInfo> {
         val ids = LinkedHashSet<Long>()
         for (list in listOf(TdApi.ChatListMain(), TdApi.ChatListArchive())) {

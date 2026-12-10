@@ -28,6 +28,8 @@ import com.no_cap.ui.common.PaperSheet
 import com.no_cap.ui.common.RedPenLine
 import com.no_cap.ui.common.SignOff
 import com.no_cap.ui.common.StickyNote
+import com.no_cap.ui.telegram.TelegramSlot
+import com.no_cap.ui.telegram.ownGroupNote
 import com.no_cap.ui.theme.NoCapColors
 import com.no_cap.ui.theme.NoCapDimens
 
@@ -42,6 +44,9 @@ fun GroupsScreen(
     onAlerts: (Boolean) -> Unit,
     onAlertsRefused: () -> Unit,
     onCheckNow: () -> Unit,
+    onConnect: () -> Unit,
+    onDisconnect: () -> Unit,
+    onPickGroups: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     PaperSheet(modifier) {
@@ -50,7 +55,7 @@ fun GroupsScreen(
             StickyNote(BANNER)
             SampleAlertsRow(ui.alertsOn, ui.alertsRefused, onAlerts, onAlertsRefused, onCheckNow)
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                GroupsBody(ui, onOpen, onRetry, onReload)
+                GroupsBody(ui, onOpen, onRetry, onReload, onConnect, onDisconnect, onPickGroups)
             }
         }
     }
@@ -70,20 +75,38 @@ private fun Masthead() {
 }
 
 @Composable
-private fun GroupsBody(ui: GroupsUi, onOpen: (Long) -> Unit, onRetry: (Long) -> Unit, onReload: () -> Unit) {
+private fun GroupsBody(
+    ui: GroupsUi,
+    onOpen: (Long) -> Unit,
+    onRetry: (Long) -> Unit,
+    onReload: () -> Unit,
+    onConnect: () -> Unit,
+    onDisconnect: () -> Unit,
+    onPickGroups: () -> Unit,
+) {
     when (val phase = ui.phase) {
         GroupsPhase.Loading -> Centered { CircularProgressIndicator(color = NoCapColors.ink) }
         GroupsPhase.NotConfigured -> Message("Server not configured", "This build has no server address.", null, onReload)
         is GroupsPhase.Failed -> Message(phase.message, null, "Retry", onReload)
-        GroupsPhase.Ready -> if (ui.rows.isEmpty()) Message("No groups to show", null, "Reload", onReload) else GroupList(ui, onOpen, onRetry)
+        GroupsPhase.Ready -> if (ui.rows.isEmpty()) Message("No groups to show", null, "Reload", onReload) else GroupList(
+            ui, onOpen, onRetry, onConnect, onDisconnect, onPickGroups,
+        )
     }
 }
 
 @Composable
-private fun GroupList(ui: GroupsUi, onOpen: (Long) -> Unit, onRetry: (Long) -> Unit) {
+private fun GroupList(
+    ui: GroupsUi,
+    onOpen: (Long) -> Unit,
+    onRetry: (Long) -> Unit,
+    onConnect: () -> Unit,
+    onDisconnect: () -> Unit,
+    onPickGroups: () -> Unit,
+) {
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(GroupsStyle.tight)) {
         if (ui.note.isNotBlank()) item { AboutSampleGroups(ui.note) }
-        items(ui.rows.sampleOrder(), key = { it.group.id }) { GroupCard(it, onOpen, onRetry) }
+        items(ui.rows.ranked(), key = { it.group.id }) { GroupCard(it, onOpen, onRetry) }
+        item { TelegramSlot(ui.telegram, onConnect, onDisconnect, onPickGroups) }
         item { AttributionFooter() }
         item { SignOff(GroupsStyle.SIGN_OFF, Modifier.padding(top = GroupsStyle.gap, bottom = GroupsStyle.padding)) }
     }
@@ -103,7 +126,9 @@ private fun AboutSampleGroups(note: String) {
 
 @Composable
 private fun GroupCard(row: GroupRow, onOpen: (Long) -> Unit, onRetry: (Long) -> Unit) {
-    val open = (row.status as? RowStatus.Done)?.let { { onOpen(row.group.id) } }
+    val done = row.status as? RowStatus.Done
+    val note = if (row.yours && done != null) ownGroupNote(done.report) else null
+    val open = if (done != null && note == null) ({ onOpen(row.group.id) }) else null
     Column(Modifier.fillMaxWidth().let { if (open != null) it.clickable(onClick = open) else it }) {
         Row(
             Modifier.fillMaxWidth().padding(vertical = GroupsStyle.gap),
@@ -111,13 +136,12 @@ private fun GroupCard(row: GroupRow, onOpen: (Long) -> Unit, onRetry: (Long) -> 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(GroupsStyle.tight)) {
-                Text(GroupsStyle.STUDENT, style = GroupsStyle.labelStyle())
+                Text(if (row.yours) "your group" else GroupsStyle.STUDENT, style = GroupsStyle.labelStyle())
                 Text(row.group.title, style = GroupsStyle.nameStyle())
-                Status(row, onRetry)
+                if (note != null) Text(note, style = GroupsStyle.bodyStyle()) else Status(row, onRetry)
                 row.rule?.let { Text("Rule: $it", style = GroupsStyle.smallStyle()) }
             }
-            val done = row.status as? RowStatus.Done
-            if (done != null) {
+            if (done != null && note == null) {
                 val mark = GroupsStyle.gradeMark(done.report.verdict)
                 GradeStamp(mark.letter, mark.word, mark.description, GroupsStyle.verdictColor(done.report.verdict))
             }

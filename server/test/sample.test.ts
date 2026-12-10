@@ -56,7 +56,7 @@ afterEach(() => {
 });
 
 describe("sample live", () => {
-  it("calls at the end of the crossing minute; exactly $50,000 counts", async () => {
+  it("calls at the end of the crossing minute; exactly $10,000 counts", async () => {
     const created = nowSec() - 30 * MINUTE;
     mockFetch((url) => {
       if (url.pathname.endsWith("/megafilter")) {
@@ -65,8 +65,8 @@ describe("sample live", () => {
           : megafilter([]);
       }
       return ohlcv([
-        [created, 1, 2, 0.5, 1.5, 30_000],
-        [created + MINUTE, 1, 2, 0.5, 1.5, 20_000],
+        [created, 1, 2, 0.5, 1.5, 6_000],
+        [created + MINUTE, 1, 2, 0.5, 1.5, 4_000],
       ]);
     });
     const res = await createApp().request("/v1/sample/live");
@@ -76,7 +76,7 @@ describe("sample live", () => {
       id: -9001,
       title: "Early Birds (sample)",
       rule:
-        "Among new pump.fun tokens CoinGecko lists, calls a token the minute its trading volume since launch passes $50,000, if that happens within its first hour.",
+        "Among new pump.fun tokens CoinGecko lists, calls a token the minute its trading volume since launch passes $10,000, if that happens within its first hour.",
     });
     expect(body.calls).toHaveLength(1);
     expect(body.calls[0]).toMatchObject({
@@ -85,7 +85,7 @@ describe("sample live", () => {
       name: "Test",
       pool: PUMP_MINT.slice(0, 8),
       calledAt: created + 2 * MINUTE,
-      volumeUsd: 50_000,
+      volumeUsd: 10_000,
     });
     expect(typeof body.asOf).toBe("number");
     expect(body.partial).toBeUndefined();
@@ -99,7 +99,7 @@ describe("sample live", () => {
           ? megafilter([pool({ mint: PUMP_MINT, createdSec: created })], [baseToken(PUMP_MINT, "TST", "Test")])
           : megafilter([]);
       }
-      return ohlcv([[created + 59 * MINUTE, 1, 2, 0.5, 1.5, 50_000]]);
+      return ohlcv([[created + 59 * MINUTE, 1, 2, 0.5, 1.5, 10_000]]);
     });
     const body = await (await createApp().request("/v1/sample/live")).json();
     expect(body.calls).toHaveLength(1);
@@ -114,7 +114,7 @@ describe("sample live", () => {
           ? megafilter([pool({ mint: PUMP_MINT, createdSec: created })], [baseToken(PUMP_MINT, "TST", "Test")])
           : megafilter([]);
       }
-      return ohlcv([[created + 61 * MINUTE, 1, 2, 0.5, 1.5, 50_000]]);
+      return ohlcv([[created + 61 * MINUTE, 1, 2, 0.5, 1.5, 10_000]]);
     });
     const body = await (await createApp().request("/v1/sample/live")).json();
     expect(body.calls).toHaveLength(0);
@@ -259,7 +259,7 @@ describe("sample live", () => {
         );
       }
       const mint = mintFrom(url);
-      if (mint === PUMP_MINT) return ohlcv([[oldCreated + 4 * MINUTE, 1, 2, 0.5, 1.5, 50_000]]);
+      if (mint === PUMP_MINT) return ohlcv([[oldCreated + 4 * MINUTE, 1, 2, 0.5, 1.5, 10_000]]);
       if (mint === PUMP_MINT_2) {
         return ohlcv([
           [aCreated, 1, 2, 0.5, 1.5, 30_000],

@@ -93,14 +93,14 @@ export async function fetchCandidates(budget: Budget, nowSec: number): Promise<C
   const seen = new Set<string>();
   for (const page of [1, 2]) {
     if (budgetExhausted(budget)) break;
-    // The $20,000 pool-volume floor is below the rule's $50,000 on purpose: a
+    // The $5,000 pool-volume floor is below the rule's $10,000 on purpose: a
     // token's volume can be split across its bonding-curve and PumpSwap pools,
     // and the rule is graded on the token's own candles afterwards.
     const res = await cgGetBudgeted<CgMulti>(budget, "/onchain/pools/megafilter", {
       networks: "solana",
       dexes: "pump-fun,pumpswap",
       pool_created_hour_max: 2,
-      h24_volume_usd_min: 20_000,
+      h24_volume_usd_min: 5_000,
       sort: "pool_created_at_desc",
       page,
     });

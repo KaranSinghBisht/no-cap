@@ -29,8 +29,20 @@ class HttpNoCapApi(private val baseUrl: String) : NoCapApi {
     override suspend fun candles(mint: String, postMinute: Long): CandleSet =
         decode<CandlesResponse>(get("/v1/candles/$mint/$postMinute")).toDomain()
 
+    override suspend fun prices(mints: List<String>): Map<String, MintPrice> {
+        val out = LinkedHashMap<String, MintPrice>()
+        for (batch in mints.distinct().chunked(BATCH)) {
+            val body = get("/v1/prices?mints=" + batch.sorted().joinToString(","))
+            decode<PricesResponse>(body).items.forEach { out[it.mint] = it.toDomain() }
+        }
+        return out
+    }
+
     override suspend fun sampleLive(): SampleLive =
         decode<SampleLiveResponse>(get("/v1/sample/live")).toDomain()
+
+    override suspend fun telegramConfig(): TelegramCredentials =
+        decode<TelegramConfigDto>(get("/v1/telegram")).toDomain()
 
     private inline fun <reified T> decode(body: String): T =
         try { json.decodeFromString<T>(body) } catch (e: SerializationException) { throw ApiError.BadResponse(e) }

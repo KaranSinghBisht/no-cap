@@ -364,8 +364,16 @@ describe("session token", () => {
     const { address } = keyPair();
     const now = Math.floor(Date.now() / 1000);
     const parts = issueSessionToken(address, SECRET, now).token.split(".");
-    const bad = `${parts[0]}.${parts[1]}.${parts[2]!.slice(0, -1)}${parts[2]!.endsWith("A") ? "B" : "A"}`;
-    expect(verifySessionToken(bad, SECRET, now)).toBeNull();
+    const mac = parts[2]!;
+    const mid = Math.floor(mac.length / 2);
+    const flipped = `${mac.slice(0, mid)}${mac[mid] === "A" ? "B" : "A"}${mac.slice(mid + 1)}`;
+    expect(verifySessionToken(`${parts[0]}.${parts[1]}.${flipped}`, SECRET, now)).toBeNull();
+    // A different encoding of the same bytes (padding bits in the last character) is refused too.
+    const last = mac[mac.length - 1]!;
+    const alias = String.fromCharCode(last.charCodeAt(0) ^ 1);
+    if (/[A-Za-z0-9_-]/.test(alias)) {
+      expect(verifySessionToken(`${parts[0]}.${parts[1]}.${mac.slice(0, -1)}${alias}`, SECRET, now)).toBeNull();
+    }
   });
 
   it("rejects a missing or malformed token", () => {

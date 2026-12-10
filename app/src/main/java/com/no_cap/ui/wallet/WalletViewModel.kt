@@ -11,6 +11,8 @@ import com.no_cap.data.api.HttpNoCapApi
 import com.no_cap.data.auth.HttpAuthApi
 import com.no_cap.data.auth.SessionStore
 import com.no_cap.data.baseline.BaselineParser
+import com.no_cap.data.sample.SampleFile
+import kotlinx.serialization.json.Json
 import com.no_cap.data.store.LocalStore
 import com.no_cap.data.store.NoCapStore
 import kotlinx.coroutines.CancellationException
@@ -34,9 +36,14 @@ sealed interface YouPhase {
     ) : YouPhase
 }
 
-data class YouGradedUi(val phase: YouPhase = YouPhase.SignedOut, val notice: String? = null)
+data class YouGradedUi(
+    val phase: YouPhase = YouPhase.SignedOut,
+    val notice: String? = null,
+    val followingCost: FollowingCostUi = FollowingCostUi.Idle,
+)
 
 class WalletViewModel(app: Application) : AndroidViewModel(app) {
+    private val sampleJson = Json { ignoreUnknownKeys = true }
     private val sessions = SessionStore(app)
     private val auth = HttpAuthApi(BuildConfig.API_BASE)
     private val prices = HttpNoCapApi(BuildConfig.API_BASE)
@@ -49,7 +56,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         val session = sessions.current()
-        if (session != null) _ui.value = YouGradedUi(YouPhase.Idle(session.address))
+        if (session != null) {
+            _ui.value = YouGradedUi(YouPhase.Idle(session.address))
+            loadFollowingCost()
+        }
     }
 
     fun signIn(host: ComponentActivity, client: WalletClient) {
@@ -85,7 +95,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
                 val outcome = grader().run(session.token) { done, total ->
                     if (still(gen)) _ui.value = YouGradedUi(YouPhase.Grading(session.address, done, total))
                 }
-                if (still(gen)) _ui.value = YouGradedUi(outcome.toPhase(session.address))
+                if (still(gen)) {
+                    _ui.value = YouGradedUi(outcome.toPhase(session.address), followingCost = _ui.value.followingCost)
+                    loadFollowingCost()
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiError) {
@@ -114,7 +127,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun applySignIn(outcome: SignInOutcome) {
         _ui.value = when (outcome) {
-            is SignInOutcome.Ok -> YouGradedUi(YouPhase.Idle(outcome.session.address))
+            is SignInOutcome.Ok -> {
+                loadFollowingCost()
+                YouGradedUi(YouPhase.Idle(outcome.session.address))
+            }
             is SignInOutcome.Failed -> YouGradedUi(YouPhase.SignedOut, outcome.message)
         }
     }
@@ -130,6 +146,47 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun grader(): PickGrader = PickGrader(auth, prices, store, loadBaseline())
+
+    private fun loadFollowingCost() {
+        val session = sessions.current() ?: return
+        launch { gen ->
+            _ui.update { it.copy(followingCost = FollowingCostUi.Loading) }
+            try {
+                when (val outcome = followingCostLoader().run(session.token)) {
+                    is FollowingCostOutcome.Done -> {
+                        if (!still(gen)) return@launch
+                        val model = FollowingCostModel(outcome.report, outcome.groupTitles, outcome.mintSymbols)
+                        _ui.update { it.copy(followingCost = FollowingCostUi.Ready(model)) }
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiError) {
+                if (still(gen)) onFollowingCostError(e)
+            } catch (e: Exception) {
+                if (still(gen)) _ui.update { it.copy(followingCost = FollowingCostUi.Idle) }
+            }
+        }
+    }
+
+    private fun onFollowingCostError(e: ApiError) {
+        when (gradeProblem(e)) {
+            GradeProblem.SignInAgain -> {
+                sessions.clear()
+                _ui.value = YouGradedUi(YouPhase.NeedsSignIn, "Sign in again.")
+            }
+            is GradeProblem.Message -> _ui.update { it.copy(followingCost = FollowingCostUi.Idle) }
+        }
+    }
+
+    private fun followingCostLoader(): FollowingCostLoader =
+        FollowingCostLoader(auth, prices, store, sampleGroupIds())
+
+    private fun sampleGroupIds(): List<Long> {
+        val assets = getApplication<Application>().assets
+        val text = assets.open("sample-groups.json").use { it.reader().readText() }
+        return sampleJson.decodeFromString<SampleFile>(text).groups.map { it.id }
+    }
 
     private fun loadBaseline(): Baseline {
         val assets = getApplication<Application>().assets

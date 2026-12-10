@@ -11,6 +11,12 @@ import java.time.Instant
 data class ResolveResponse(val items: List<ResolveItemDto>, val asOf: Long = 0)
 
 @Serializable
+data class PricesResponse(val items: List<PriceItemDto>, val asOf: Long = 0)
+
+@Serializable
+data class PriceItemDto(val mint: String, val priceUsd: Double? = null, val liquidityUsd: Double? = null)
+
+@Serializable
 data class ResolveItemDto(
     val address: String,
     val kind: String,
@@ -31,6 +37,11 @@ data class CandlesResponse(
 )
 
 /** What the server knows about a coin; [resolved] is what the call builder needs. */
+/** Spot price from the server; [priceUsd] null when CoinGecko has none. */
+data class MintPrice(val mint: String, val priceUsd: Double?, val liquidityUsd: Double?)
+
+fun PriceItemDto.toDomain() = MintPrice(mint, priceUsd, liquidityUsd)
+
 data class ResolvedToken(
     val address: String,
     val resolved: Resolved,

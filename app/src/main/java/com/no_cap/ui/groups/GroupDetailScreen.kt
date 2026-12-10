@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import com.no_cap.core.grade.GradeState
 import com.no_cap.grading.CallReport
 import com.no_cap.grading.GroupReport
+import com.no_cap.ui.telegram.ownGroupNote
 import com.no_cap.ui.common.GradeStamp
 import com.no_cap.ui.common.InkButton
 import com.no_cap.ui.common.PaperSheet
@@ -27,12 +28,19 @@ import com.no_cap.ui.theme.NoCapColors
 import com.no_cap.ui.theme.NoCapDimens
 
 @Composable
-fun GroupDetailScreen(report: GroupReport, onBack: () -> Unit, onOpenCall: (CallReport) -> Unit, modifier: Modifier = Modifier) {
+fun GroupDetailScreen(
+    report: GroupReport,
+    onBack: () -> Unit,
+    onOpenCall: (CallReport) -> Unit,
+    modifier: Modifier = Modifier,
+    yours: Boolean = false,
+) {
+    val note = if (yours) ownGroupNote(report) else null
     PaperSheet(modifier) {
         LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(GroupsStyle.gap)) {
             item { InkButton("‹ Back", onClick = onBack, filled = false) }
-            item { Header(report) }
-            if (report.calls.isEmpty()) item { Text("No calls found in the last 90 days.", style = GroupsStyle.bodyStyle()) }
+            item { Header(report, yours, note) }
+            if (note == null && report.calls.isEmpty()) item { Text("No calls found in the last 90 days.", style = GroupsStyle.bodyStyle()) }
             items(report.calls.sortedByDescending { it.postedAt }, key = { it.mint + it.postedAt }) { CallRow(it) { onOpenCall(it) } }
             item { AttributionFooter() }
         }
@@ -40,10 +48,18 @@ fun GroupDetailScreen(report: GroupReport, onBack: () -> Unit, onOpenCall: (Call
 }
 
 @Composable
-private fun Header(r: GroupReport) {
+private fun Header(r: GroupReport, yours: Boolean, note: String?) {
+    if (note != null) {
+        Column(verticalArrangement = Arrangement.spacedBy(GroupsStyle.tight)) {
+            Text("your group", style = GroupsStyle.labelStyle())
+            Text(r.group.title, style = GroupsStyle.nameStyle())
+            Text(note, style = GroupsStyle.bodyStyle())
+        }
+        return
+    }
     val mark = GroupsStyle.gradeMark(r.verdict)
     Column(verticalArrangement = Arrangement.spacedBy(GroupsStyle.tight)) {
-        Text(GroupsStyle.STUDENT, style = GroupsStyle.labelStyle())
+        Text(if (yours) "your group" else GroupsStyle.STUDENT, style = GroupsStyle.labelStyle())
         Row(horizontalArrangement = Arrangement.spacedBy(GroupsStyle.gap), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(GroupsStyle.tight)) {
                 Text(r.group.title, style = GroupsStyle.nameStyle())

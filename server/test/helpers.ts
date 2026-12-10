@@ -22,13 +22,31 @@ export function mockFetch(handler: Handler): URL[] {
 }
 
 export const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
 
-export const tokenRes = (addr: string, symbol: string, reserve: string | null, poolId?: string) => ({
+export const tokenRes = (
+  addr: string,
+  symbol: string,
+  reserve: string | null,
+  poolId?: string,
+  priceUsd?: string | null,
+) => ({
   id: `solana_${addr}`,
   type: "token",
-  attributes: { address: addr, name: `${symbol} coin`, symbol, image_url: "https://img/x.png", total_reserve_in_usd: reserve },
-  relationships: poolId ? { top_pools: { data: [{ id: `solana_${poolId}`, type: "pool" }] } } : {},
+  attributes: {
+    address: addr,
+    name: `${symbol} coin`,
+    symbol,
+    image_url: "https://img/x.png",
+    total_reserve_in_usd: reserve,
+    ...(priceUsd !== undefined ? { price_usd: priceUsd } : {}),
+  },
+  relationships: poolId
+    ? { top_pools: { data: [{ id: `solana_${poolId}`, type: "pool" }] } }
+    : {},
 });
 
 export const poolRes = (addr: string, base: string, quote: string) => ({

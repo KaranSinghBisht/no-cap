@@ -9,6 +9,15 @@ interface NoCapApi {
 
     suspend fun candles(mint: String, postMinute: Long): CandleSet
 
+    /** Spot prices for [mints], keyed by mint. Batches of 30. */
+    suspend fun prices(mints: List<String>): Map<String, MintPrice> = emptyMap()
+
     /** Early Birds (sample) calls from the last hour. */
     suspend fun sampleLive(): SampleLive
+
+    /**
+     * Telegram app id and hash from `GET /v1/telegram`.
+     * Not compiled into the app. Fakes that never connect use the default.
+     */
+    suspend fun telegramConfig(): TelegramCredentials = throw ApiError.NotConfigured()
 }

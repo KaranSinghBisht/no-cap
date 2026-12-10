@@ -31,11 +31,18 @@ import com.no_cap.alerts.OpenedAlert
 import com.no_cap.telegramtest.DebugTelegramPage
 import com.no_cap.telegramtest.DebugTelegramTab
 import com.no_cap.grading.CallReport
+import com.no_cap.grading.GroupReport
 import com.no_cap.ui.call.CallScreen
 import com.no_cap.ui.groups.GroupDetailScreen
+import com.no_cap.ui.groups.GroupRow
 import com.no_cap.ui.groups.GroupsScreen
+import com.no_cap.ui.groups.GroupsUi
 import com.no_cap.ui.groups.GroupsViewModel
 import com.no_cap.ui.groups.RowStatus
+import com.no_cap.ui.telegram.TelegramLoginScreen
+import com.no_cap.ui.telegram.TelegramPage
+import com.no_cap.ui.telegram.TelegramPickScreen
+import com.no_cap.ui.telegram.TelegramUi
 import com.no_cap.ui.theme.NoCapColors
 import com.no_cap.ui.theme.NoCapTheme
 import com.no_cap.ui.theme.NoCapType
@@ -140,33 +147,54 @@ private fun GroupsTab(modifier: Modifier, opened: OpenedAlert?, onDismissAlert: 
     val ui by groups.ui.collectAsStateWithLifecycle()
     var callKey by rememberSaveable { mutableStateOf<String?>(null) }
     val selected = ui.selected
-    val report = (ui.rows.firstOrNull { it.group.id == selected }?.status as? RowStatus.Done)?.report
+    val row = ui.rows.firstOrNull { it.group.id == selected }
+    val report = (row?.status as? RowStatus.Done)?.report
     val call = report?.calls?.firstOrNull { selected != null && callKeyOf(selected, it) == callKey }
+    val telegramOpen = ui.telegram.page != TelegramPage.Closed
     SideEffect {
         if (callKey != null && callKeyGroup(callKey) != selected) callKey = null
     }
-    BackHandler(enabled = opened != null || report != null) {
+    BackHandler(enabled = opened != null || report != null || telegramOpen) {
         when {
             opened != null -> onDismissAlert()
+            telegramOpen -> groups.closeTelegram()
             call != null -> callKey = null
             else -> groups.open(null)
         }
     }
     when {
         opened != null -> CallScreen(opened.call, opened.groupTitle, opened.rule, false, onDismissAlert, modifier)
-        call != null -> CallScreen(
+        telegramOpen -> TelegramFlow(ui.telegram, groups, modifier)
+        else -> GroupPages(ui, groups, call, report, row, callKey, modifier) { callKey = it }
+    }
+}
+
+@Composable
+private fun GroupPages(
+    ui: GroupsUi,
+    groups: GroupsViewModel,
+    call: CallReport?,
+    report: GroupReport?,
+    row: GroupRow?,
+    callKey: String?,
+    modifier: Modifier,
+    onCallKey: (String?) -> Unit,
+) {
+    when {
+        call != null && report != null -> CallScreen(
             call = call,
             groupTitle = report.group.title,
             rule = report.rule,
             canOpenPost = false,
-            onBack = { callKey = null },
+            onBack = { onCallKey(null) },
             modifier = modifier,
         )
-        report != null -> GroupDetailScreen(
+        report != null && row != null -> GroupDetailScreen(
             report,
             onBack = { groups.open(null) },
-            onOpenCall = { callKey = callKeyOf(report.group.id, it) },
+            onOpenCall = { onCallKey(callKeyOf(report.group.id, it)) },
             modifier = modifier,
+            yours = row.yours,
         )
         else -> GroupsScreen(
             ui,
@@ -176,8 +204,40 @@ private fun GroupsTab(modifier: Modifier, opened: OpenedAlert?, onDismissAlert: 
             onAlerts = groups::setAlerts,
             onAlertsRefused = groups::alertsRefused,
             onCheckNow = groups::checkAlertsNow,
+            onConnect = groups::connectTelegram,
+            onDisconnect = groups::disconnectTelegram,
+            onPickGroups = groups::openGroupPicker,
             modifier = modifier,
         )
+    }
+}
+
+@Composable
+private fun TelegramFlow(telegram: TelegramUi, groups: GroupsViewModel, modifier: Modifier) {
+    when (telegram.page) {
+        TelegramPage.Login -> TelegramLoginScreen(
+            screen = telegram.login,
+            error = telegram.loginError,
+            onPhone = groups::submitPhone,
+            onCode = groups::submitCode,
+            onPassword = groups::submitPassword,
+            onBack = groups::closeTelegram,
+            modifier = modifier,
+        )
+        TelegramPage.Pick -> TelegramPickScreen(
+            groups = telegram.catalog,
+            query = telegram.query,
+            picked = telegram.picked,
+            loading = telegram.groupsLoading,
+            error = telegram.groupsError,
+            atLimit = telegram.atLimit,
+            onQuery = groups::setGroupQuery,
+            onToggle = groups::toggleGroup,
+            onRetry = groups::reloadTelegramGroups,
+            onBack = groups::closeTelegram,
+            modifier = modifier,
+        )
+        TelegramPage.Closed -> Unit
     }
 }
 
