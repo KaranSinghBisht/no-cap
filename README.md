@@ -86,6 +86,7 @@ The app ships with three groups labelled **(sample)** so it has something to sho
 - Coins CoinGecko no longer lists can't be graded. They are counted, not hidden.
 - A read covers the newest 3,000 posts or 90 days, whichever comes first.
 - Alerts run on a 15-minute check and today cover the live sample feed. Your own groups are graded when you open the app.
+- Stamps go to Solana **devnet** for now, and the app labels them so. The server switches to mainnet with one setting (`RECEIPT_CLUSTER`).
 - The APK is arm64 only, which is what a Seeker is.
 - A grade is arithmetic on past prices. It isn't advice, and a good record doesn't promise the next call.
 
