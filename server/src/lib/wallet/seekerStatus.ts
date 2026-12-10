@@ -6,7 +6,7 @@ import type {
 } from "@solana/rpc-api";
 import { createMainnetRpc } from "../solana/rpc.js";
 import { fetchSkrBalance } from "../solana/skr.js";
-import { upstreamError } from "../errors.js";
+import { solanaUpstreamError } from "../errors.js";
 
 /** Seeker Genesis Token: https://docs.solanamobile.com/solana-mobile-stack/seeker-genesis-token */
 
@@ -50,7 +50,7 @@ async function loadStatus(addressStr: string): Promise<SeekerStatus> {
       asOf: new Date().toISOString(),
     };
   } catch {
-    throw upstreamError();
+    throw solanaUpstreamError();
   }
 }
 

@@ -10,7 +10,7 @@ import {
   setTransactionMessageLifetimeUsingBlockhash,
 } from "@solana/transaction-messages";
 import { compileTransaction, getBase64EncodedWireTransaction, type Transaction } from "@solana/transactions";
-import { AppError, upstreamError } from "../errors.js";
+import { AppError, solanaUpstreamError } from "../errors.js";
 import { createReceiptRpc, receiptCluster } from "../solana/rpc.js";
 import { DEVNET_AIRDROP, DEVNET_MIN_BALANCE, MIN_FEE_LAMPORTS, requireFeePayerSigner } from "./config.js";
 
@@ -40,7 +40,7 @@ export async function buildMemoReceiptTransaction(
   try {
     latest = await rpc.getLatestBlockhash({ commitment: "confirmed" }).send();
   } catch {
-    throw upstreamError();
+    throw solanaUpstreamError();
   }
 
   const walletNoop = createNoopSigner(address(walletAddress));
@@ -81,7 +81,7 @@ async function loadFeePayerBalance(
     const res = await rpc.getBalance(address(feePayerAddress), { commitment: "confirmed" }).send();
     balance = res.value;
   } catch {
-    throw upstreamError();
+    throw solanaUpstreamError();
   }
   let warning: string | undefined;
   if (cluster === "devnet" && balance < DEVNET_MIN_BALANCE) {
@@ -95,7 +95,7 @@ async function loadFeePayerBalance(
       const res = await rpc.getBalance(address(feePayerAddress), { commitment: "confirmed" }).send();
       balance = res.value;
     } catch {
-      throw upstreamError();
+      throw solanaUpstreamError();
     }
   }
   return { balance, warning };

@@ -34,6 +34,8 @@ export const unauthorized = (message = "Sign in to continue.") =>
   new AppError(401, "unauthorized", message);
 export const upstreamError = () =>
   new AppError(502, "upstream", "Price data provider failed.");
+export const solanaUpstreamError = () =>
+  new AppError(502, "upstream", "The Solana network did not answer. Try again.");
 export const upstreamRateLimited = () =>
   new AppError(
     503,

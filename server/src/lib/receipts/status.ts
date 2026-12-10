@@ -1,7 +1,7 @@
 import { assertIsSignature, type Signature } from "@solana/keys";
 import { type Rpc } from "@solana/kit";
 import type { GetSignatureStatusesApi } from "@solana/rpc-api";
-import { badRequest, upstreamError } from "../errors.js";
+import { badRequest, solanaUpstreamError } from "../errors.js";
 import { createReceiptRpc } from "../solana/rpc.js";
 
 export type ReceiptChainStatus = "confirmed" | "pending" | "failed";
@@ -23,7 +23,7 @@ export async function fetchReceiptStatus(
   try {
     response = await rpc.getSignatureStatuses([signature], { searchTransactionHistory: true }).send();
   } catch {
-    throw upstreamError();
+    throw solanaUpstreamError();
   }
   const slot = response.value[0];
   if (slot == null) return "pending";

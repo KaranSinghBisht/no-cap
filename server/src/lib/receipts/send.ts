@@ -2,7 +2,7 @@ import { getBase64EncodedWireTransaction, partiallySignTransaction } from "@sola
 import { getSignatureFromTransaction, type Transaction } from "@solana/transactions";
 import type { KeyPairSigner, Rpc } from "@solana/kit";
 import type { SendTransactionApi } from "@solana/rpc-api";
-import { upstreamError } from "../errors.js";
+import { solanaUpstreamError } from "../errors.js";
 import { createReceiptRpc } from "../solana/rpc.js";
 
 type SendRpc = Rpc<SendTransactionApi>;
@@ -23,7 +23,7 @@ export async function sendSignedReceipt(
       })
       .send();
   } catch {
-    throw upstreamError();
+    throw solanaUpstreamError();
   }
   return getSignatureFromTransaction(signed);
 }
