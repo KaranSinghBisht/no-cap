@@ -88,7 +88,7 @@ private fun buy(mint: String, n: Int) = WalletTrade("tx$n", BOUGHT.plusSeconds(n
 private fun tradeAuth(vararg trades: WalletTrade) = object : AuthApi {
     var from: Long = -1
     var to: Long = -1
-    override suspend fun start(address: String): AuthStart = error("unused")
+    override suspend fun start(): AuthStart = error("unused")
     override suspend fun verify(address: String, signedMessageB64: String, signatureB64: String): AuthSession = error("unused")
     override suspend fun trades(token: String, fromSec: Long, toSec: Long): WalletTrades {
         from = fromSec

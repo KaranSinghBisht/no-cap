@@ -16,9 +16,8 @@ class AuthMappingTest {
                 "version": "1", "chainId": "mainnet", "nonce": "n", "issuedAt": "2026-12-10T00:00:00Z",
                 "expirationTime": "2026-12-10T00:05:00Z", "message": "full text",
                 "notBefore": "2026-12-10T00:00:00Z", "requestId": "r", "resources": ["https://nocap.app"] }""",
-        ).toAuthStart("ADDR")
+        ).toAuthStart()
         assertEquals("nocap.app", start.domain)
-        assertEquals("ADDR", start.address)
         assertEquals("Sign in to No Cap.", start.statement)
         assertEquals("https://nocap.app", start.uri)
         assertEquals("1", start.version)

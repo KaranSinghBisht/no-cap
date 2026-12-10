@@ -28,19 +28,32 @@ const FAIL: Record<FailCode, string> = {
 
 const domainLine = (domain: string) => `${domain} wants you to sign in with your Solana account:`;
 
+/** Missing or null address means an unbound nonce. A present but invalid address is a 400. */
+function startAddress(body: { address?: unknown } | null): string | null {
+  if (body == null || body.address == null) return null;
+  if (typeof body.address !== "string" || !isSolanaAddress(body.address)) throw badRequest("Invalid address.");
+  return body.address;
+}
+
 authRoute.post("/start", async (c) => {
   const secret = requireSecret();
-  const body = (await c.req.json().catch(() => null)) as { address?: unknown } | null;
-  const address = typeof body?.address === "string" ? body.address : "";
-  if (!isSolanaAddress(address)) throw badRequest("Invalid address.");
-
+  const raw = (await c.req.json().catch(() => null)) as { address?: unknown } | null;
+  const address = startAddress(raw);
   const nowMs = Date.now();
   const issuedAt = new Date(nowMs).toISOString();
   const expirationTime = new Date(nowMs + NONCE_TTL_MS).toISOString();
   const domain = siwsDomain();
   const uri = siwsUri();
   const nonce = createNonce(address, nowMs, secret);
-  const message = buildMessage({ domain, address, statement: STATEMENT, uri, nonce, issuedAt, expirationTime });
+  const message = buildMessage({
+    domain,
+    ...(address ? { address } : {}),
+    statement: STATEMENT,
+    uri,
+    nonce,
+    issuedAt,
+    expirationTime,
+  });
   return c.json({
     domain,
     statement: STATEMENT,

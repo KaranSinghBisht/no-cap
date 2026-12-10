@@ -1,12 +1,16 @@
 package com.no_cap.ui.wallet
 
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.withResumed
 import com.no_cap.data.auth.AuthStart
 import com.solanamobile.seekerconnect.SeekerConnectException
 import com.solanamobile.seekerconnect.SeekerSignInPayload
 import com.solanamobile.seekerconnect.SeekerSignInResult
 
-/** The Seeker Connect calls sign-in needs. [connect] returns the address the wallet just authorized. */
+/**
+ * The Seeker Connect calls the app can make.
+ * Sign-in uses [signIn] only: that one prompt connects and signs. [connect] is not part of sign-in.
+ */
 interface WalletClient {
     fun address(): String?
     suspend fun connect(host: ComponentActivity): String?
@@ -15,7 +19,7 @@ interface WalletClient {
 
 internal fun AuthStart.toSeekerPayload() = SeekerSignInPayload(
     domain = domain,
-    address = address,
+    address = null,
     statement = statement,
     uri = uri,
     version = version,
@@ -28,16 +32,13 @@ internal fun AuthStart.toSeekerPayload() = SeekerSignInPayload(
     resources = resources,
 )
 
-/** Adapts [client] to [SignInWallet] for one activity. A closed session is not followed by another sign-in. */
+/** Adapts [client] to [SignInWallet]. One [WalletClient.signIn] call, and a closed session is not followed by another. */
 internal fun WalletClient.signing(host: ComponentActivity): SignInWallet = object : SignInWallet {
-    override fun connectedAddress(): String? = address()
-
-    override suspend fun connect(): String = callWallet {
-        connect(host) ?: throw WalletFault.Declined()
-    }
-
     override suspend fun sign(start: AuthStart): SignedProof = callWallet {
         val result = signIn(host, start.toSeekerPayload())
+        // Android 15 blocks network access while another app (the wallet) is in front, so the verify call that
+        // follows must wait until No Cap is resumed again.
+        host.lifecycle.withResumed { }
         SignedProof(result.address, result.signedMessage, result.signature)
     }
 }

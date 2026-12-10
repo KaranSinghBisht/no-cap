@@ -12,9 +12,6 @@ import java.util.Base64
 internal val AuthJson = Json { ignoreUnknownKeys = true }
 
 @Serializable
-internal data class StartRequest(val address: String)
-
-@Serializable
 internal data class VerifyRequest(val address: String, val signedMessage: String, val signature: String)
 
 @Serializable
@@ -68,9 +65,8 @@ fun ByteArray.toAuthBase64(): String = Base64.getEncoder().encodeToString(this)
 internal fun verifyJson(address: String, signedMessage: ByteArray, signature: ByteArray): String =
     AuthJson.encodeToString(VerifyRequest(address, signedMessage.toAuthBase64(), signature.toAuthBase64()))
 
-internal fun StartResponse.toAuthStart(address: String) = AuthStart(
+internal fun StartResponse.toAuthStart() = AuthStart(
     domain = domain,
-    address = address,
     statement = statement,
     uri = uri,
     version = version,

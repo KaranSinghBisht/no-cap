@@ -27,7 +27,8 @@ const ED25519_SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
 
 export interface SiwsFields {
   domain: string;
-  address: string;
+  /** Left out when the nonce is not bound to a wallet. The wallet inserts the address before it signs. */
+  address?: string;
   statement: string;
   uri: string;
   nonce: string;
@@ -67,9 +68,9 @@ function hmac(secret: string, data: Uint8Array): Buffer {
 }
 
 export function buildMessage(fields: SiwsFields): string {
-  return [
-    `${fields.domain} wants you to sign in with your Solana account:`,
-    fields.address,
+  const lines = [`${fields.domain} wants you to sign in with your Solana account:`];
+  if (fields.address) lines.push(fields.address);
+  lines.push(
     "",
     fields.statement,
     "",
@@ -79,38 +80,55 @@ export function buildMessage(fields: SiwsFields): string {
     `Nonce: ${fields.nonce}`,
     `Issued At: ${fields.issuedAt}`,
     `Expiration Time: ${fields.expirationTime}`,
-  ].join("\n");
+  );
+  return lines.join("\n");
 }
 
 /**
- * Stateless nonce, hex: 16 random bytes and the issue time, sealed with an HMAC that also covers the address,
- * so it is only valid for that wallet without carrying the address itself.
+ * Stateless nonce, hex: 16 random bytes and the issue time, then an HMAC.
+ * With an address, the HMAC also covers that address, so the nonce only works for that wallet.
+ * With null, the HMAC covers the random bytes and the issue time only.
  */
-export function createNonce(address: string, issuedAtMs: number, secret: string): string {
-  const addressBytes = base58Decode(address);
-  if (!addressBytes || addressBytes.length !== ADDRESS_LEN) {
-    throw new AppError(400, "bad_request", "Invalid address.");
-  }
+export function createNonce(address: string | null, issuedAtMs: number, secret: string): string {
+  const body = nonceBody(issuedAtMs);
+  const material = address === null ? body : Buffer.concat([body, requireAddress(address)]);
+  return Buffer.concat([body, hmac(secret, material)]).toString("hex");
+}
+
+function nonceBody(issuedAtMs: number): Buffer {
   const timestamp = Buffer.alloc(TIMESTAMP_LEN);
   timestamp.writeBigUInt64BE(BigInt(Math.floor(issuedAtMs / 1000)));
-  const body = Buffer.concat([randomBytes(RANDOM_LEN), timestamp]);
-  const mac = hmac(secret, Buffer.concat([body, Buffer.from(addressBytes)]));
-  return Buffer.concat([body, mac]).toString("hex");
+  return Buffer.concat([randomBytes(RANDOM_LEN), timestamp]);
+}
+
+function requireAddress(address: string): Buffer {
+  const decoded = base58Decode(address);
+  if (!decoded || decoded.length !== ADDRESS_LEN) {
+    throw new AppError(400, "bad_request", "Invalid address.");
+  }
+  return Buffer.from(decoded);
 }
 
 export type NonceResult = { ok: true } | { ok: false; expired: boolean };
 
+/** Accepts a nonce bound to `address`, or one issued with no address. A bad MAC is not reported as expired. */
 export function verifyNonce(nonce: string, address: string, secret: string, nowMs: number): NonceResult {
   if (!NONCE_HEX.test(nonce)) return { ok: false, expired: false };
   const addressBytes = base58Decode(address);
   if (!addressBytes || addressBytes.length !== ADDRESS_LEN) return { ok: false, expired: false };
   const bytes = Buffer.from(nonce, "hex");
   const body = bytes.subarray(0, RANDOM_LEN + TIMESTAMP_LEN);
-  const expected = hmac(secret, Buffer.concat([body, Buffer.from(addressBytes)]));
-  if (!timingSafeEqual(bytes.subarray(RANDOM_LEN + TIMESTAMP_LEN), expected)) return { ok: false, expired: false };
+  const mac = bytes.subarray(RANDOM_LEN + TIMESTAMP_LEN);
+  const bound = hmac(secret, Buffer.concat([body, Buffer.from(addressBytes)]));
+  const open = hmac(secret, body);
+  if (!sameMac(mac, bound) && !sameMac(mac, open)) return { ok: false, expired: false };
   const issuedAtMs = Number(body.subarray(RANDOM_LEN).readBigUInt64BE()) * 1000;
   if (issuedAtMs > nowMs || nowMs - issuedAtMs >= NONCE_TTL_MS) return { ok: false, expired: true };
   return { ok: true };
+}
+
+function sameMac(mac: Uint8Array, expected: Uint8Array): boolean {
+  return mac.length === expected.length && timingSafeEqual(mac, expected);
 }
 
 export interface SessionPayload {

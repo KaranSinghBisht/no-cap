@@ -12,10 +12,8 @@ import java.time.Instant
 /** The bytes the wallet signed, and the address it signed for. */
 class SignedProof(val address: String, val signedMessage: ByteArray, val signature: ByteArray)
 
-/** What the sign-in flow needs from a wallet. One attempt: no reconnect after [WalletFault.SessionClosed]. */
+/** What the sign-in flow needs from a wallet. One prompt, and no retry after [WalletFault.SessionClosed]. */
 interface SignInWallet {
-    fun connectedAddress(): String?
-    suspend fun connect(): String
     suspend fun sign(start: AuthStart): SignedProof
 }
 
@@ -32,7 +30,7 @@ sealed interface SignInOutcome {
 }
 
 /**
- * Connect if needed, start, sign once, verify, save.
+ * Ask for a nonce while this app is in front, then one wallet prompt that connects and signs, then verify and save.
  * A closed wallet session ([WalletFault.SessionClosed]) stops here. The user taps Try again.
  */
 class SignInFlow(
@@ -41,15 +39,15 @@ class SignInFlow(
     private val wallet: SignInWallet,
 ) {
     suspend fun run(): SignInOutcome = try {
-        val proof = wallet.sign(api.start(address()))
-        save(proof, api.verify(proof.address, proof.signedMessage.toAuthBase64(), proof.signature.toAuthBase64()))
+        val start = api.start()
+        val proof = wallet.sign(start)
+        val verified = api.verify(proof.address, proof.signedMessage.toAuthBase64(), proof.signature.toAuthBase64())
+        save(proof, verified)
     } catch (e: WalletFault) {
         SignInOutcome.Failed(e.message ?: "Couldn't sign in.")
     } catch (e: ApiError) {
         SignInOutcome.Failed(signInMessage(e))
     }
-
-    private suspend fun address(): String = wallet.connectedAddress() ?: wallet.connect()
 
     private fun save(proof: SignedProof, verified: AuthSession): SignInOutcome {
         if (verified.token.isBlank() || proof.address.isBlank()) return SignInOutcome.Failed("Couldn't sign in.")

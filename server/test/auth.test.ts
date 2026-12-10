@@ -57,9 +57,14 @@ async function verify(body: unknown) {
   return createApp().request("/v1/auth/verify", { method: "POST", headers: jsonHeaders, body: JSON.stringify(body) });
 }
 
-/** A valid nonce + message for `address`, optionally issued at a custom time. */
-function freshMessage(address: string, issuedAtMs = Date.now()): string {
-  const nonce = createNonce(address, issuedAtMs, SECRET);
+/** One hex digit flipped, so the nonce stays alphanumeric but the MAC no longer matches. */
+function flipHex(nonce: string): string {
+  const at = 80;
+  const flipped = ((parseInt(nonce[at] ?? "0", 16) ^ 1) & 0xf).toString(16);
+  return nonce.slice(0, at) + flipped + nonce.slice(at + 1);
+}
+
+function messageAt(address: string, nonce: string, issuedAtMs: number): string {
   return buildMessage({
     domain: "nocap.app",
     address,
@@ -68,6 +73,19 @@ function freshMessage(address: string, issuedAtMs = Date.now()): string {
     nonce,
     issuedAt: new Date(issuedAtMs).toISOString(),
     expirationTime: new Date(issuedAtMs + 5 * 60 * 1000).toISOString(),
+  });
+}
+
+/** A valid nonce + message for `address`, optionally issued at a custom time. */
+function freshMessage(address: string, issuedAtMs = Date.now()): string {
+  return messageAt(address, createNonce(address, issuedAtMs, SECRET), issuedAtMs);
+}
+
+function startRequest(body?: string) {
+  return createApp().request("/v1/auth/start", {
+    method: "POST",
+    headers: body === undefined ? undefined : jsonHeaders,
+    body,
   });
 }
 
@@ -102,6 +120,22 @@ describe("auth start", () => {
     const res = await createApp().request("/v1/auth/start", { method: "POST", headers: jsonHeaders, body: JSON.stringify({ address: "nope" }) });
     expect(res.status).toBe(400);
     expect((await res.json()).error.code).toBe("bad_request");
+    const blank = await startRequest(JSON.stringify({ address: "" }));
+    expect(blank.status).toBe(400);
+  });
+
+  it("omits the address when the body is empty or has no address", async () => {
+    for (const body of ["{}", "", undefined] as const) {
+      const res = await startRequest(body);
+      expect(res.status).toBe(200);
+      const started = await res.json();
+      expect(started.address).toBeUndefined();
+      expect(started.message).toBe(
+        `nocap.app wants you to sign in with your Solana account:\n\n${STATEMENT}\n\nURI: https://nocap.app\nVersion: 1\nChain ID: mainnet\nNonce: ${started.nonce}\nIssued At: ${started.issuedAt}\nExpiration Time: ${started.expirationTime}`,
+      );
+      expect(started.nonce).toMatch(/^[0-9a-f]{112}$/);
+      expect(verifyNonce(started.nonce, keyPair().address, SECRET, Date.now())).toEqual({ ok: true });
+    }
   });
 
   it("503 not_configured without SESSION_SECRET", async () => {
@@ -142,6 +176,21 @@ describe("nonce", () => {
     const nonce = createNonce(address, Date.now(), SECRET);
     const tampered = nonce.slice(0, 10) + (nonce[10] === "A" ? "B" : "A") + nonce.slice(11);
     expect(verifyNonce(tampered, address, SECRET, Date.now()).ok).toBe(false);
+    expect(flipHex(nonce)).toMatch(/^[0-9a-f]{112}$/);
+    expect(verifyNonce(flipHex(nonce), address, SECRET, Date.now())).toEqual({ ok: false, expired: false });
+  });
+
+  it("accepts an unbound nonce for any address, and rejects tampering and expiry", () => {
+    const now = Date.now();
+    const { address } = keyPair();
+    const { address: other } = keyPair();
+    const nonce = createNonce(null, now, SECRET);
+    expect(nonce).toMatch(/^[0-9a-f]{112}$/);
+    expect(verifyNonce(nonce, address, SECRET, now)).toEqual({ ok: true });
+    expect(verifyNonce(nonce, other, SECRET, now)).toEqual({ ok: true });
+    expect(verifyNonce(flipHex(nonce), address, SECRET, now)).toEqual({ ok: false, expired: false });
+    const old = createNonce(null, now - 10 * 60 * 1000, SECRET);
+    expect(verifyNonce(old, address, SECRET, now)).toEqual({ ok: false, expired: true });
   });
 });
 
@@ -200,6 +249,56 @@ describe("verify", () => {
     const res = await verify(signedVerify(address, privateKey, freshMessage(address, Date.now() - 10 * 60 * 1000)));
     expect(res.status).toBe(401);
     expect((await res.json()).error.code).toBe("expired");
+  });
+
+  it("verifies an unbound nonce when the message names the signing address", async () => {
+    const { address, privateKey } = keyPair();
+    const startRes = await startRequest("{}");
+    expect(startRes.status).toBe(200);
+    const started = await startRes.json();
+    const message = buildMessage({
+      domain: started.domain,
+      address,
+      statement: started.statement,
+      uri: started.uri,
+      nonce: started.nonce,
+      issuedAt: started.issuedAt,
+      expirationTime: started.expirationTime,
+    });
+    const res = await verify(signedVerify(address, privateKey, message));
+    expect(res.status).toBe(200);
+    expect((await res.json()).token.startsWith("v1.")).toBe(true);
+  });
+
+  it("rejects a tampered or expired unbound nonce, and a mismatched address line", async () => {
+    const { address, privateKey } = keyPair();
+    const { address: other } = keyPair();
+    const now = Date.now();
+    const tampered = messageAt(address, flipHex(createNonce(null, now, SECRET)), now);
+    const tamperRes = await verify(signedVerify(address, privateKey, tampered));
+    expect(tamperRes.status).toBe(401);
+    expect((await tamperRes.json()).error.code).toBe("bad_message");
+
+    const expiredAt = now - 10 * 60 * 1000;
+    const expired = messageAt(address, createNonce(null, expiredAt, SECRET), expiredAt);
+    const expiredRes = await verify(signedVerify(address, privateKey, expired));
+    expect(expiredRes.status).toBe(401);
+    expect((await expiredRes.json()).error.code).toBe("expired");
+
+    const mismatched = messageAt(other, createNonce(null, now, SECRET), now);
+    const mismatchRes = await verify(signedVerify(address, privateKey, mismatched));
+    expect(mismatchRes.status).toBe(401);
+    expect((await mismatchRes.json()).error.code).toBe("bad_message");
+  });
+
+  it("rejects a bound nonce used for a different address", async () => {
+    const { address } = keyPair();
+    const { address: other, privateKey } = keyPair();
+    const now = Date.now();
+    const message = messageAt(other, createNonce(address, now, SECRET), now);
+    const res = await verify(signedVerify(other, privateKey, message));
+    expect(res.status).toBe(401);
+    expect((await res.json()).error.code).toBe("bad_message");
   });
 
   it("rejects a signature with a flipped byte", async () => {

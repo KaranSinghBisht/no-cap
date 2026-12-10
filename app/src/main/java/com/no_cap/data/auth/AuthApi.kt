@@ -2,10 +2,9 @@ package com.no_cap.data.auth
 
 import com.no_cap.core.wallet.WalletTrade
 
-/** What `POST /v1/auth/start` returns, plus the [address] we asked about. */
+/** What `POST /v1/auth/start` returns. The wallet chooses the address when it signs. */
 data class AuthStart(
     val domain: String,
-    val address: String,
     val statement: String,
     val uri: String,
     val version: String,
@@ -35,7 +34,8 @@ data class WalletTrades(
 
 /** Sign-in and the signed-in wallet's trades. Throws [com.no_cap.data.api.ApiError]. */
 interface AuthApi {
-    suspend fun start(address: String): AuthStart
+    /** Nonce for Sign-In With Solana, not bound to an address. Call this before opening the wallet. */
+    suspend fun start(): AuthStart
 
     suspend fun verify(address: String, signedMessageB64: String, signatureB64: String): AuthSession
 

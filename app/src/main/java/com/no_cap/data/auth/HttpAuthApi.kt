@@ -13,10 +13,8 @@ private const val READ_TIMEOUT_MS = 30_000
 
 /** [HttpURLConnection] client for sign-in and wallet trades. [baseUrl] empty means not configured. */
 class HttpAuthApi(private val baseUrl: String) : AuthApi {
-    override suspend fun start(address: String): AuthStart {
-        val body = AuthJson.encodeToString(StartRequest(address))
-        return decode<StartResponse>(post("/v1/auth/start", body)).toAuthStart(address)
-    }
+    override suspend fun start(): AuthStart =
+        decode<StartResponse>(post("/v1/auth/start", "{}")).toAuthStart()
 
     override suspend fun verify(address: String, signedMessageB64: String, signatureB64: String): AuthSession {
         val body = AuthJson.encodeToString(VerifyRequest(address, signedMessageB64, signatureB64))
