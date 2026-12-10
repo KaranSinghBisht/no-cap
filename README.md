@@ -45,7 +45,7 @@ Every picture is the real app (the release build, Dec 10, 2026). The frames and 
 - The wallet is on the phone. Sign-in and the stamp are each one tap in the wallet app.
 - The share card uses the motion sensor.
 
-## How the CoinGecko API is used
+## How CoinGecko API is used
 CoinGecko's on-chain data is the grader. Every number in the app comes from it. The key stays on our server (`server/`); the app never sees it.
 
 | Endpoint | What it gives the app |
@@ -125,5 +125,7 @@ The full setup (emulator, Fake Wallet, building TDLib, CI, release signing) is i
 
 ## Credits
 Price and market data provided by [CoinGecko](https://www.coingecko.com). Built for the Solana Seeker with Solana Mobile's Seeker Connect. Telegram access through [TDLib](https://github.com/tdlib/td) (Boost Software License). Fonts: Archivo and Chivo Mono (SIL Open Font License). Licences are in [`licenses/`](licenses/).
+
+Built from scratch for the Long Tail hackathon (CoinGecko × Superteam, Seeker Mobile Apps track). The first commit, the official template, is from Dec 9, 2026.
 
 No Cap is not affiliated with Telegram, CoinGecko, Solana Mobile or any channel it grades.
