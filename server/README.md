@@ -5,6 +5,14 @@ TypeScript + Hono. Holds the CoinGecko key so the app never sees it. Runs locall
 ## Endpoints
 `GET /health`, `GET /v1/resolve?a=<addr>,…` (max 30), `GET /v1/candles/{mint}/{minute}`, `GET /v1/sample/live`, `GET /v1/telegram`, `POST /v1/auth/start`, `POST /v1/auth/verify`, `GET /v1/wallet/trades`. See `docs/SPEC.md` section 10. Errors are always `{ "error": { "code", "message" } }`.
 
+### Public pages and assetlinks
+- `GET /` — landing page, plain HTML in the app's look. No scripts or tracking.
+- `GET /privacy` — what the server sees and keeps (no database, price cache ≤ 24 h, no personal logs; Telegram messages stay on the phone).
+- `GET /terms` — grades are our calculations, not financial advice; prices may be wrong; use at your own risk.
+- `GET /.well-known/assetlinks.json` — Android App Links statement wallets use to verify the app: `[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"<ANDROID_PACKAGE>","sha256_cert_fingerprints":[…]}}]`. Returns 404 `not_configured` when `ANDROID_CERT_SHA256` has no valid fingerprint. `Cache-Control: public, max-age=3600`.
+
+The HTML pages set `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`.
+
 ### Sign-In With Solana
 - `POST /v1/auth/start` with `{ "address": "<base58>" }` returns `{ domain, statement, uri, version, chainId, nonce, issuedAt, expirationTime, message }`. The `message` is the full SIWS text to sign. The nonce is stateless, valid for 5 minutes and for that address only.
 - `POST /v1/auth/verify` with `{ "address", "signedMessage" (base64 of the exact signed bytes), "signature" (base64, 64 bytes) }` verifies the ed25519 signature and returns `{ "token", "expiresAt" }`. The token is `v1.<payload>.<hmac>`, valid 24 hours. Failures are 401 `bad_signature` | `expired` | `bad_message`.
@@ -25,6 +33,8 @@ Candidates are the pump.fun / PumpSwap pools CoinGecko lists (`/onchain/pools/me
 | `TELEGRAM_API_ID`, `TELEGRAM_API_HASH` | served by `/v1/telegram`; 503 `not_configured` when unset |
 | `SESSION_SECRET` | HMAC key for the SIWS nonce and session tokens; 503 `not_configured` when unset |
 | `SIWS_DOMAIN`, `SIWS_URI` | domain and URI in the SIWS prompt (defaults `nocap.app`, `https://nocap.app`) |
+| `ANDROID_CERT_SHA256` | comma-separated SHA256 cert fingerprints for `/ .well-known/assetlinks.json`, each 32 colon-separated hex bytes; 404 `not_configured` when unset or all invalid |
+| `ANDROID_PACKAGE` | package name in the assetlinks file (default `com.no_cap`) |
 
 Copy `.env.example` to `.env` for a local file. `npm run dev` loads `../../.env` by default (override with `ENV_FILE=/path/to/file`). `.env` files are gitignored.
 
