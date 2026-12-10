@@ -4,8 +4,7 @@ import com.no_cap.data.api.ApiError
 import com.no_cap.telegram.SourceState
 
 const val CONNECT_CARD =
-    "Grade your own groups. Connect Telegram: No Cap only reads the groups you pick. " +
-        "It never sends anything, never marks anything read, and messages never leave this phone."
+    "Connect Telegram. No Cap only reads the groups you pick; it never sends anything, and messages never leave this phone."
 
 const val CODE_LEAD = "Telegram sent a code to your Telegram app"
 

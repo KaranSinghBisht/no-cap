@@ -48,6 +48,7 @@ private data class RawMark(val kind: MarkKind, val t: Long, val price: Double?, 
 /**
  * Chart geometry with no Compose types.
  * [postSec] is the start of the post minute, from [ChartMath.minuteStart].
+ * The line uses minute closes for the first two hours after the post, then hourly closes.
  * Missing hours stay missing so the line joins the candles on either side.
  */
 object ChartMath {
@@ -55,7 +56,7 @@ object ChartMath {
     const val HOUR = 3_600L
     const val DAY = 86_400L
     const val WEEK = 7 * DAY
-    const val LOG_BORDER = 20.0
+    const val LOG_BORDER = 8.0
 
     private const val ENTRY_WINDOW = 60 * MINUTE
     private const val STAKE = 10.0
@@ -63,7 +64,7 @@ object ChartMath {
 
     fun minuteStart(epochSec: Long): Long = epochSec / MINUTE * MINUTE
 
-    /** Logarithmic only above [LOG_BORDER]. A ratio of exactly 20 stays linear. */
+    /** Logarithmic only above [LOG_BORDER]. A ratio of exactly 8 stays linear. */
     fun useLogScale(min: Double, max: Double): Boolean {
         if (min <= 0.0 || max <= 0.0 || !min.isFinite() || !max.isFinite()) return false
         val low = minOf(min, max)
@@ -133,6 +134,30 @@ object ChartMath {
             .map { (_, rows) -> TimedPrice(rows.last().t, rows.last().close) }
     }
 
+    /**
+     * Minute closes from [postSec] until two hours later, then hourly closes outside that span.
+     * A pump in the first hours stays a spike instead of vanishing into one hourly close.
+     */
+    fun chartSeries(
+        minute: List<Candle>,
+        hour: List<Candle>,
+        postSec: Long,
+        start: Long,
+        end: Long,
+    ): List<TimedPrice> {
+        if (end < start) return emptyList()
+        val minuteEnd = postSec + 2 * HOUR
+        val early = minuteCloses(minute, postSec, minuteEnd, start, end)
+        val later = hourlyCloses(hour, start, end).filter { it.t < postSec || it.t >= minuteEnd }
+        return (early + later).sortedBy { it.t }
+    }
+
+    /** "Post · Entry $0.0000123 · Entry price". The price uses [priceLabel]. */
+    fun legend(entryPrice: Double?): String {
+        val price = entryPrice?.takeIf { it > 0.0 && it.isFinite() } ?: return "Post"
+        return "Post · Entry $${priceLabel(price)} · Entry price"
+    }
+
     fun gaps(points: List<TimedPrice>): List<HourGap> {
         val sorted = points.sortedBy { it.t }
         if (sorted.size < 2) return emptyList()
@@ -164,7 +189,7 @@ object ChartMath {
         horizons: List<HorizonMark>,
     ): ChartLayout {
         val window = timeWindow(postSec, nowSec)
-        val closes = hourlyCloses(hour, window.start, window.end)
+        val closes = chartSeries(minute, hour, postSec, window.start, window.end)
         val entry = findEntry(minute, postSec)
         val entrySec = entry?.t ?: (postSec + MINUTE)
         val entryPx = entry?.open ?: entryPrice?.takeIf { it.usable() }
@@ -173,6 +198,18 @@ object ChartMath {
         val peakAfter = peak?.let { (it.t - entrySec).coerceAtLeast(0) }
         return place(window, postSec, closes, marks, peakAfter)
     }
+
+    private fun minuteCloses(
+        minute: List<Candle>,
+        postSec: Long,
+        minuteEnd: Long,
+        start: Long,
+        end: Long,
+    ): List<TimedPrice> = minute
+        .filter { it.t >= postSec && it.t < minuteEnd && it.t in start..end && it.close.usable() }
+        .sortedBy { it.t }
+        .groupBy { it.t }
+        .map { (_, rows) -> TimedPrice(rows.last().t, rows.last().close) }
 
     private fun dayLabel(day: Int): String = when (day) {
         0 -> "post"

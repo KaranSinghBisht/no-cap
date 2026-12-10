@@ -31,6 +31,7 @@ import com.no_cap.core.verdict.Verdict
 import com.no_cap.grading.CallReport
 import com.no_cap.ui.common.BackBar
 import com.no_cap.ui.common.CapAvatar
+import com.no_cap.ui.common.ChangeChip
 import com.no_cap.ui.common.HeroMoney
 import com.no_cap.ui.common.InkButton
 import com.no_cap.ui.common.LoudCard
@@ -47,6 +48,8 @@ import com.no_cap.ui.theme.NoCapColors
 import com.no_cap.ui.theme.NoCapDimens
 import com.no_cap.ui.theme.NoCapType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.util.Locale
 
 private const val STAKE = 10.0
 private val drawEase = CubicBezierEasing(0.3f, 0.9f, 0.3f, 1f)
@@ -142,7 +145,7 @@ private fun ReadyChart(layout: ChartLayout?, mint: String, onRetry: () -> Unit) 
         val reveal = motionProgress("chart:$mint", 180, 700, drawEase)
         PriceChart(layout, reveal = reveal)
     } else {
-        ChartStatus("No hourly prices in this window", null, onRetry)
+        ChartStatus("No prices in this window", null, onRetry)
     }
 }
 
@@ -175,9 +178,28 @@ private fun HorizonTile(title: String, grade: HorizonGrade, modifier: Modifier) 
         modifier.loudTile().heightIn(min = NoCapDimens.touch).padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(title.uppercase(), style = NoCapType.eyebrow)
-        Text(CallCopy.horizonLine(title, grade), style = NoCapType.small)
+        Text(title.uppercase(Locale.US), style = NoCapType.eyebrow)
+        HorizonValue(grade)
     }
+}
+
+@Composable
+private fun HorizonValue(grade: HorizonGrade) {
+    val pending = CallCopy.horizonPending(grade)
+    if (pending != null) {
+        Text(pending, style = NoCapType.small.copy(color = NoCapColors.text3))
+        return
+    }
+    val shown = CallCopy.horizonShown(grade) ?: return
+    Text(CallCopy.horizonValue(shown), style = NoCapType.chip.copy(color = stakeColor(shown), fontSize = 12.sp))
+    CallCopy.horizonChange(shown)?.let { ChangeChip(it) }
+    CallCopy.horizonDeadNote(grade)?.let { Text(it, style = NoCapType.small) }
+}
+
+private fun stakeColor(shown: Double) = when {
+    shown > STAKE -> NoCapColors.gain
+    shown < STAKE -> NoCapColors.loss
+    else -> NoCapColors.ink
 }
 
 private fun Modifier.loudTile(): Modifier = loudPlate(
@@ -190,7 +212,7 @@ private fun Peak(call: CallReport, peakAfter: Long?) {
     if (call.failed) {
         LoudCard { Text("Prices unavailable", style = CallStyle.bodyStyle(), color = CallStyle.errorColor()) }
     }
-    val peak = CallCopy.peakLine(call.peakValue, peakAfter, CallCopy.seeMe(call.d7)) ?: return
+    val peak = CallCopy.peakLine(call.peakValue, peakAfter) ?: return
     Text(peak, style = NoCapType.small.copy(color = NoCapColors.onGround))
 }
 

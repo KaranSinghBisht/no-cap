@@ -4,6 +4,7 @@ import com.no_cap.core.grade.Candle
 import com.no_cap.core.grade.GradeState
 import com.no_cap.core.grade.HorizonGrade
 import com.no_cap.ui.common.coinTitle
+import com.no_cap.ui.common.motion.percentChange
 import com.no_cap.ui.groups.GroupsStyle
 
 enum class QuizMark { TICK, CROSS }
@@ -29,12 +30,23 @@ object CallCopy {
         return priced(open)
     }
 
-    fun horizonLine(title: String, grade: HorizonGrade): String = when (grade.state) {
-        GradeState.TOO_NEW -> "After $title: not yet"
-        GradeState.NO_TRADES -> "After $title: no trades"
-        GradeState.UNKNOWN -> "After $title: no price"
-        GradeState.GRADED -> gradedLine(title, grade)
+    /** "not yet", "no trades", or "no price" when the horizon has no figure. */
+    fun horizonPending(grade: HorizonGrade): String? = when (grade.state) {
+        GradeState.TOO_NEW -> "not yet"
+        GradeState.NO_TRADES -> "no trades"
+        GradeState.UNKNOWN -> "no price"
+        GradeState.GRADED -> if (shown(grade) == null) "no price" else null
     }
+
+    fun horizonShown(grade: HorizonGrade): Double? = shown(grade)
+
+    /** "$10 → $2.44". [shown] is the stake after the horizon, not the coin price. */
+    fun horizonValue(shown: Double): String = "\$10 → ${GroupsStyle.dollars(shown)}"
+
+    fun horizonChange(shown: Double): Int? = percentChange(STAKE, shown)
+
+    fun horizonDeadNote(grade: HorizonGrade): String? =
+        if (grade.state == GradeState.GRADED && grade.dead) "no trades for 6 h" else null
 
     /** Tick when the shown value is above $10, cross when it is below. Exactly $10 has neither. */
     fun quizMark(grade: HorizonGrade): QuizMark? {
@@ -52,10 +64,9 @@ object CallCopy {
         return shown < 5.0
     }
 
-    fun peakLine(value: Double?, secondsAfterEntry: Long?, seeMe: Boolean = false): String? {
+    fun peakLine(value: Double?, secondsAfterEntry: Long?): String? {
         if (value == null || !value.isFinite()) return null
-        val line = peakSentence(value, secondsAfterEntry)
-        return if (seeMe) "$line See me." else line
+        return peakSentence(value, secondsAfterEntry)
     }
 
     /** Price of one coin at the high, so it cannot be read as the $10 stake. */
@@ -71,14 +82,6 @@ object CallCopy {
         val hours = secondsAfterEntry / 3600
         val whenText = if (hours < 1) "under 1 h after the entry" else "$hours h after the entry"
         return "$money, $whenText."
-    }
-
-    private fun gradedLine(title: String, grade: HorizonGrade): String {
-        val shown = grade.value ?: grade.paper
-        if (shown == null || !shown.isFinite()) return "After $title: no price"
-        val money = "After $title: $10 → ${GroupsStyle.dollars(shown)}"
-        if (!grade.dead) return money
-        return "$money, no trades for 6 h, valued at what the pool would pay"
     }
 
     private fun shown(grade: HorizonGrade): Double? {

@@ -14,27 +14,29 @@ import kotlin.math.sqrt
 class ChartMathTest {
     private val post = 28_333_334L * ChartMath.MINUTE
 
-    @Test fun logScaleStartsStrictlyAboveTwenty() {
-        assertEquals(20.0, ChartMath.LOG_BORDER, 0.0)
-        assertFalse(ChartMath.useLogScale(1.0, 20.0))
-        assertFalse(ChartMath.useLogScale(2.0, 40.0))
-        assertTrue(ChartMath.useLogScale(1.0, 20.0.nextUp()))
-        assertTrue(ChartMath.useLogScale(1.0, 21.0))
+    @Test fun logScaleStartsStrictlyAboveEight() {
+        assertEquals(8.0, ChartMath.LOG_BORDER, 0.0)
+        assertFalse(ChartMath.useLogScale(1.0, 8.0))
+        assertFalse(ChartMath.useLogScale(2.0, 16.0))
+        assertTrue(ChartMath.useLogScale(1.0, 8.0.nextUp()))
+        assertTrue(ChartMath.useLogScale(1.0, 9.0))
+        assertTrue(ChartMath.useLogScale(1.0, 20.0))
         assertFalse(ChartMath.useLogScale(0.0, 100.0))
         assertFalse(ChartMath.useLogScale(-1.0, 100.0))
 
-        val linear = chart(1.0 to post - ChartMath.HOUR, 20.0 to post)
+        val later = post + 3 * ChartMath.HOUR
+        val linear = chart(1.0 to post - ChartMath.HOUR, 8.0 to later)
         assertFalse(linear.logScale)
         assertEquals(3, linear.priceTicks.size)
-        assertEquals(listOf("1", "10.5", "20"), linear.priceTicks.map { it.label })
-        assertEquals(0.5, ChartMath.yFraction(10.5, 1.0, 20.0, false), 1e-9)
+        assertEquals(listOf("1", "4.5", "8"), linear.priceTicks.map { it.label })
+        assertEquals(0.5, ChartMath.yFraction(4.5, 1.0, 8.0, false), 1e-9)
 
-        val log = chart(1.0 to post - ChartMath.HOUR, 21.0 to post)
+        val log = chart(1.0 to post - ChartMath.HOUR, 10.0 to later)
         assertTrue(log.logScale)
         assertEquals(3, log.priceTicks.size)
-        val mid = sqrt(21.0)
+        val mid = sqrt(10.0)
         assertEquals(ChartMath.priceLabel(mid), log.priceTicks[1].label)
-        assertEquals(0.5, ChartMath.yFraction(mid, 1.0, 21.0, true), 1e-9)
+        assertEquals(0.5, ChartMath.yFraction(mid, 1.0, 10.0, true), 1e-9)
         assertEquals(listOf("1", "10", "100"), ChartMath.priceTicks(1.0, 100.0, true).map { ChartMath.priceLabel(it) })
     }
 
@@ -54,18 +56,19 @@ class ChartMathTest {
     }
 
     @Test fun flatLineStaysLevel() {
-        val hours = listOf(post - ChartMath.HOUR, post, post + ChartMath.HOUR).map { candle(it, 4.0) }
-        val layout = ChartMath.buildChart(emptyList(), hours, post, post + ChartMath.WEEK, null, emptyList())
+        val minutes = listOf(post, post + ChartMath.HOUR).map { candle(it, 4.0) }
+        val hours = listOf(post - ChartMath.HOUR, post + 3 * ChartMath.HOUR).map { candle(it, 4.0) }
+        val layout = ChartMath.buildChart(minutes, hours, post, post + ChartMath.WEEK, null, emptyList())
         assertFalse(layout.logScale)
-        assertEquals(3, layout.points.size)
+        assertEquals(4, layout.points.size)
         assertTrue(layout.points.all { it.price == 4.0 && it.y == 0.5 })
         assertEquals(listOf(FractionTick(0.5, "4")), layout.priceTicks)
         assertEquals(0.5, ChartMath.yFraction(4.0, 4.0, 4.0, false), 0.0)
     }
 
     @Test fun twoCandlesStillDraw() {
-        val hours = listOf(candle(post + ChartMath.HOUR, 8.0), candle(post, 2.0))
-        val layout = ChartMath.buildChart(emptyList(), hours, post, post + ChartMath.WEEK, null, emptyList())
+        val minutes = listOf(candle(post + ChartMath.HOUR, 8.0), candle(post, 2.0))
+        val layout = ChartMath.buildChart(minutes, emptyList(), post, post + ChartMath.WEEK, null, emptyList())
         assertEquals(2, layout.points.size)
         assertEquals(2.0, layout.points[0].price, 0.0)
         assertEquals(8.0, layout.points[1].price, 0.0)
@@ -74,13 +77,39 @@ class ChartMathTest {
     }
 
     @Test fun missingHourIsJoinedNotZeroed() {
-        val hours = listOf(candle(post, 2.0), candle(post + ChartMath.HOUR, 0.0), candle(post + 2 * ChartMath.HOUR, 5.0))
+        val start = post + 2 * ChartMath.HOUR
+        val hours = listOf(candle(start, 2.0), candle(start + ChartMath.HOUR, 0.0), candle(start + 2 * ChartMath.HOUR, 5.0))
         val layout = ChartMath.buildChart(emptyList(), hours, post, post + ChartMath.WEEK, null, emptyList())
         assertEquals(listOf(2.0, 5.0), layout.points.map { it.price })
         val gap = layout.gaps.single()
-        assertEquals(post, gap.from)
-        assertEquals(post + 2 * ChartMath.HOUR, gap.to)
+        assertEquals(start, gap.from)
+        assertEquals(start + 2 * ChartMath.HOUR, gap.to)
         assertEquals(1, gap.missingHours)
+    }
+
+    @Test fun firstTwoHoursUseMinuteCloses() {
+        val minutes = listOf(
+            candle(post + ChartMath.MINUTE, 2.0),
+            candle(post + 8 * ChartMath.MINUTE, 50.0),
+            candle(post + 3 * ChartMath.HOUR, 9.0),
+        )
+        val hours = listOf(
+            candle(post - ChartMath.HOUR, 1.5),
+            candle(post, 2.0),
+            candle(post + ChartMath.HOUR, 2.2),
+            candle(post + 2 * ChartMath.HOUR, 3.0),
+            candle(post + 4 * ChartMath.HOUR, 4.0),
+        )
+        val series = ChartMath.chartSeries(minutes, hours, post, post - ChartMath.HOUR, post + ChartMath.WEEK)
+        assertEquals(listOf(1.5, 2.0, 50.0, 3.0, 4.0), series.map { it.price })
+    }
+
+    @Test fun legendUsesSignificantDigits() {
+        assertEquals("Post · Entry $0.0000123 · Entry price", ChartMath.legend(0.0000123))
+        assertEquals("Post · Entry $1.24 · Entry price", ChartMath.legend(1.24))
+        assertEquals("Post · Entry $863 · Entry price", ChartMath.legend(863.0))
+        assertEquals("Post", ChartMath.legend(null))
+        assertEquals("Post", ChartMath.legend(0.0))
     }
 
     @Test fun entryOpenIsTheFirstMinuteAfterThePost() {

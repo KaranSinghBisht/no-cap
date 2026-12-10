@@ -1,14 +1,19 @@
 package com.no_cap.ui.call
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -16,6 +21,9 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import com.no_cap.ui.theme.NoCapColors
+import com.no_cap.ui.theme.NoCapType
 
 @Composable
 fun PriceChart(layout: ChartLayout, modifier: Modifier = Modifier, reveal: Float = 1f) {
@@ -23,20 +31,33 @@ fun PriceChart(layout: ChartLayout, modifier: Modifier = Modifier, reveal: Float
     val colors = CallStyle.chartColors()
     val sizes = CallStyle.sizes
     val labels = CallStyle.labelStyle()
-    val hand = CallStyle.noteStyle()
-    Canvas(modifier.fillMaxWidth().height(sizes.height)) {
-        val plot = plotArea(sizes)
-        if (plot.width <= 1f || plot.height <= 1f) return@Canvas
-        drawGrid(layout, plot, colors, sizes)
-        drawPriceLabels(layout.priceTicks, plot, colors.label, labels, measurer, sizes.labelGap.toPx())
-        val shown = reveal.coerceIn(0f, 1f)
-        clipRect(right = plot.left + plot.width * shown) {
-            drawArea(layout.points, plot, colors.area)
-            drawSeries(layout.points, plot, colors.line, sizes.line.toPx())
+    val tags = CallStyle.labelStyle().copy(color = Color.White)
+    Column(modifier.fillMaxWidth()) {
+        Canvas(Modifier.fillMaxWidth().height(sizes.height)) {
+            val plot = plotArea(sizes)
+            if (plot.width <= 1f || plot.height <= 1f) return@Canvas
+            drawGrid(layout, plot, colors, sizes)
+            drawPriceLabels(layout.priceTicks, plot, colors.label, labels, measurer, sizes.labelGap.toPx())
+            val shown = reveal.coerceIn(0f, 1f)
+            clipRect(right = plot.left + plot.width * shown) {
+                drawArea(layout.points, plot, colors.area)
+                drawSeries(layout.points, plot, colors.line, sizes.line.toPx())
+            }
+            drawChartMarks(layout, plot, colors, sizes, measurer, tags)
+            drawTimeAxis(layout.timeTicks, plot, colors.label, labels, measurer, sizes.labelGap.toPx())
         }
-        drawInkMarks(layout, plot, colors, sizes, measurer, hand)
-        drawTimeAxis(layout.timeTicks, plot, colors.label, labels, measurer, sizes.labelGap.toPx())
+        ChartLegend(layout)
     }
+}
+
+@Composable
+private fun ChartLegend(layout: ChartLayout) {
+    val price = layout.marks.firstOrNull { it.kind == MarkKind.ENTRY }?.price
+    Text(
+        ChartMath.legend(price),
+        style = NoCapType.small.copy(color = NoCapColors.text2),
+        modifier = Modifier.padding(top = 6.dp),
+    )
 }
 
 private fun DrawScope.drawArea(points: List<FractionPoint>, plot: Rect, color: Color) {
@@ -73,10 +94,6 @@ private fun DrawScope.drawGrid(layout: ChartLayout, plot: Rect, colors: ChartCol
         val y = plot.pxY(tick.at)
         drawLine(colors.grid, Offset(plot.left, y), Offset(plot.right, y), stroke)
     }
-    for (tick in layout.timeTicks) {
-        val x = plot.pxX(tick.at)
-        drawLine(colors.grid, Offset(x, plot.top), Offset(x, plot.bottom), stroke)
-    }
 }
 
 private fun DrawScope.drawPriceLabels(
@@ -110,7 +127,7 @@ private fun DrawScope.drawSeries(points: List<FractionPoint>, plot: Rect, color:
         val y = plot.pxY(point.y)
         if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
     }
-    drawPath(path, color, style = Stroke(width = stroke))
+    drawPath(path, color, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
 private fun DrawScope.drawTimeAxis(

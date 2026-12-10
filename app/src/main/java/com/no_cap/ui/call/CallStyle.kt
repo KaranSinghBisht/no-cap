@@ -55,7 +55,6 @@ object CallStyle {
 
     const val QUIZ = "POP QUIZ"
     const val WORKING = "Show your working."
-    const val POST_NOTE = "the post (you in, 1 min later)"
 
     val sizes = ChartSizes(
         height = 268.dp,
@@ -72,7 +71,7 @@ object CallStyle {
         xAxis = 22.dp,
         inset = 6.dp,
         labelGap = 4.dp,
-        noteLane = 32.dp,
+        noteLane = 4.dp,
     )
 
     private val postFormat = DateTimeFormatter.ofPattern("EEE MMM d, h:mm a", Locale.US)
@@ -107,11 +106,11 @@ object CallStyle {
 
     @Composable
     fun chartColors(): ChartColors = ChartColors(
-        line = NoCapColors.ground,
-        post = NoCapColors.loss,
-        entry = NoCapColors.loss,
-        horizon = NoCapColors.text3,
-        peak = NoCapColors.gain,
+        line = NoCapColors.ink,
+        post = NoCapColors.text3,
+        entry = NoCapColors.ground,
+        horizon = NoCapColors.ink,
+        peak = NoCapColors.ink,
         grid = NoCapColors.grid,
         label = NoCapColors.text3,
         area = NoCapColors.chartArea,

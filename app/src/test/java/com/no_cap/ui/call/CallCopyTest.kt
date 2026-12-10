@@ -12,17 +12,21 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 class CallCopyTest {
-    @Test fun horizonLines() {
+    @Test fun horizonTiles() {
         val graded = HorizonGrade(GradeState.GRADED, paper = 13.8, value = 13.8)
-        assertEquals("After 1 hour: $10 → $13.80", CallCopy.horizonLine("1 hour", graded))
-        assertEquals("After 1 day: not yet", CallCopy.horizonLine("1 day", HorizonGrade(GradeState.TOO_NEW)))
+        assertNull(CallCopy.horizonPending(graded))
+        assertEquals(13.8, CallCopy.horizonShown(graded)!!, 0.0)
+        assertEquals("$10 → $13.80", CallCopy.horizonValue(13.8))
+        assertEquals(38, CallCopy.horizonChange(13.8))
+        assertEquals(-76, CallCopy.horizonChange(2.44))
+        assertEquals("not yet", CallCopy.horizonPending(HorizonGrade(GradeState.TOO_NEW)))
         val dead = HorizonGrade(GradeState.GRADED, paper = 20.0, value = 4.0, dead = true)
-        assertEquals(
-            "After 7 days: $10 → $4.00, no trades for 6 h, valued at what the pool would pay",
-            CallCopy.horizonLine("7 days", dead),
-        )
-        assertEquals("After 1 hour: no trades", CallCopy.horizonLine("1 hour", HorizonGrade(GradeState.NO_TRADES)))
-        assertEquals("After 1 hour: no price", CallCopy.horizonLine("1 hour", HorizonGrade(GradeState.UNKNOWN)))
+        assertEquals("$10 → $4.00", CallCopy.horizonValue(4.0))
+        assertEquals("no trades for 6 h", CallCopy.horizonDeadNote(dead))
+        assertNull(CallCopy.horizonDeadNote(graded))
+        assertEquals("no trades", CallCopy.horizonPending(HorizonGrade(GradeState.NO_TRADES)))
+        assertEquals("no price", CallCopy.horizonPending(HorizonGrade(GradeState.UNKNOWN)))
+        assertEquals("no price", CallCopy.horizonPending(HorizonGrade(GradeState.GRADED)))
     }
 
     @Test fun peakLine() {
@@ -30,7 +34,7 @@ class CallCopyTest {
         assertEquals("Your $10 peaked at $21.40.", CallCopy.peakLine(21.4, null))
         assertEquals("Your $10 peaked at $21.40, under 1 h after the entry.", CallCopy.peakLine(21.4, 120))
         assertNull(CallCopy.peakLine(null, 3 * 3600))
-        assertEquals("Your $10 peaked at $1.90, 2 h after the entry. See me.", CallCopy.peakLine(1.9, 2 * 3600, seeMe = true))
+        assertEquals("Your $10 peaked at $1.90, 2 h after the entry.", CallCopy.peakLine(1.9, 2 * 3600))
         assertEquals("peak $881.98", CallCopy.peakNote(881.98))
     }
 
