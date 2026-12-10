@@ -5,6 +5,7 @@ import com.no_cap.data.auth.AuthApi
 import com.no_cap.data.auth.AuthSession
 import com.no_cap.data.auth.AuthStart
 import com.no_cap.data.auth.MemorySessionPrefs
+import com.no_cap.data.auth.SampleWallet
 import com.no_cap.data.auth.SessionStore
 import com.no_cap.data.auth.WalletTrades
 import com.no_cap.data.auth.toAuthBase64
@@ -144,4 +145,6 @@ private class FakeAuth(private val order: MutableList<String>) : AuthApi {
     }
 
     override suspend fun trades(token: String, fromSec: Long, toSec: Long): WalletTrades = error("unused")
+
+    override suspend fun sampleWallet(): SampleWallet = error("unused")
 }

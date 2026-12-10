@@ -16,6 +16,7 @@ import com.no_cap.core.grade.CandleSet
 import com.no_cap.data.auth.AuthApi
 import com.no_cap.data.auth.AuthSession
 import com.no_cap.data.auth.AuthStart
+import com.no_cap.data.auth.SampleWallet
 import com.no_cap.data.auth.WalletTrades
 import com.no_cap.data.store.NoCapStore
 import com.no_cap.grading.CallReport
@@ -91,6 +92,7 @@ class FollowingCostFlowTest {
             error("unused")
         override suspend fun trades(token: String, fromSec: Long, toSec: Long): WalletTrades =
             WalletTrades("addr", fromSec, toSec, false, 0, trades)
+        override suspend fun sampleWallet(): SampleWallet = error("unused")
     }
 
     private fun report() = GroupReport(

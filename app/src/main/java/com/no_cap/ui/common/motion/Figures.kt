@@ -64,9 +64,9 @@ fun bragBars(doubled: Int, up: Int, total: Int, horizon: Horizon): List<BarFigur
 }
 
 /** Wallet bars: your result against random coins, each as a share of the stake. */
-fun compareBars(invested: Double, back: Double, randomBack: Double?): List<BarFigure> {
+fun compareBars(invested: Double, back: Double, randomBack: Double?, whose: String = "Your"): List<BarFigure> {
     val stake = if (invested.isFinite() && invested > 0.0) invested else 0.0
-    val yours = BarFigure("Your picks", moneyWhole(back), shareCount(back, stake), 100)
+    val yours = BarFigure("$whose picks", moneyWhole(back), shareCount(back, stake), 100)
     if (randomBack == null) return listOf(yours)
     return listOf(yours, BarFigure("Random coins of the same age", moneyWhole(randomBack), shareCount(randomBack, stake), 100))
 }

@@ -43,6 +43,7 @@ data class YouGradedUi(
     val followingCost: FollowingCostUi = FollowingCostUi.Idle,
     val seekerHolder: Boolean = false,
     val seekerSkr: Long = 0,
+    val sample: SampleUi = SampleUi.Off,
 )
 
 class WalletViewModel(app: Application) : AndroidViewModel(app) {
@@ -56,8 +57,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     private var job: Job? = null
     private var seekerJob: Job? = null
+    private var sampleJob: Job? = null
     private var seekerAddress: String? = null
     private var epoch = 0
+    private var sampleEpoch = 0
 
     @Volatile
     private var keepReceipts = true
@@ -71,6 +74,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun signIn(host: ComponentActivity, client: WalletClient) {
+        cancelSample()
         launch { gen ->
             seekerJob?.cancel()
             seekerAddress = null
@@ -86,7 +90,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Signs in without the Wallet tab's "Signing in" card, then returns the outcome. */
     suspend fun signInNow(host: ComponentActivity, client: WalletClient): SignInOutcome {
+        // Drop a sample already on screen, and one started while the wallet sheet was open.
+        cancelSample()
         val outcome = performSignIn(host, client)
+        cancelSample()
         applySignIn(outcome)
         return outcome
     }
@@ -100,6 +107,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     fun dropSession() {
         epoch++
         job?.cancel()
+        cancelSample()
         seekerJob?.cancel()
         seekerAddress = null
         sessions.clear()
@@ -124,6 +132,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             dropSession()
             return
         }
+        cancelSample()
         launch { gen ->
             show(YouPhase.Grading(session.address, 0, 0), following = FollowingCostUi.Idle)
             try {
@@ -144,10 +153,28 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Grades the sample wallet on top of the current phase. The user's phase is left as it was. */
+    fun showSample() {
+        val gen = ++sampleEpoch
+        sampleJob?.cancel()
+        val run = WalletSample(auth, prices, store, loadBaseline())
+        sampleJob = viewModelScope.launch {
+            run.load { next ->
+                if (gen == sampleEpoch) _ui.update { it.copy(sample = next) }
+            }
+        }
+    }
+
+    /** Leaves the sample and shows the phase from before it, unchanged. */
+    fun backToMyWallet() {
+        cancelSample()
+    }
+
     /** Drops the session and the in-memory result. Disconnect also clears from [MainViewModel]. */
     fun onDisconnected() {
         epoch++
         job?.cancel()
+        cancelSample()
         seekerJob?.cancel()
         seekerAddress = null
         keepReceipts = false
@@ -189,7 +216,13 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun show(phase: YouPhase, notice: String? = null, following: FollowingCostUi = _ui.value.followingCost) {
         val cur = _ui.value
-        _ui.value = YouGradedUi(phase, notice, following, cur.seekerHolder, cur.seekerSkr)
+        _ui.value = YouGradedUi(phase, notice, following, cur.seekerHolder, cur.seekerSkr, cur.sample)
+    }
+
+    private fun cancelSample() {
+        sampleEpoch++
+        sampleJob?.cancel()
+        if (_ui.value.sample != SampleUi.Off) _ui.update { it.copy(sample = SampleUi.Off) }
     }
 
     private suspend fun fetchSeeker(address: String, token: String) {

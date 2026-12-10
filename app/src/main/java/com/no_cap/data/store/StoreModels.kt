@@ -115,6 +115,14 @@ internal data class CallFile(
 @Serializable
 internal data class NotifiedFile(val mints: List<NotifiedMintFile> = emptyList())
 
+/** One group's alert watermark. [at] is epoch seconds: posts at or before it are not new. */
+@Serializable
+internal data class WatermarkEntry(val groupId: Long, val at: Long)
+
+/** Alert watermarks for the groups the user picked. Times only: no message text. */
+@Serializable
+internal data class WatermarksFile(val groups: List<WatermarkEntry> = emptyList())
+
 @Serializable
 internal data class NotifiedMintFile(val mint: String, val at: Long)
 

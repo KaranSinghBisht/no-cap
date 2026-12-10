@@ -25,7 +25,7 @@ class AlertNotifier(private val context: Context) {
             ?: throw IllegalStateException("Notifications are unavailable")
         if (!canPost(manager)) throw SecurityException("Notifications are off")
         ensureChannel(manager)
-        manager.notify(notice.mint.hashCode(), build(notice))
+        manager.notify(alertRequestCode(notice.call.groupId, notice.mint), build(notice))
         manager.notify(SUMMARY_ID, summary())
     }
 

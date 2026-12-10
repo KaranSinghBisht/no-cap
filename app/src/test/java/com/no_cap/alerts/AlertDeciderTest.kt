@@ -94,7 +94,37 @@ class AlertDeciderTest {
         assertEquals(-9001L, call.groupId)
         assertEquals("Early Birds (sample)", call.groupTitle)
         assertEquals(120L, call.calledAt)
-        assertEquals(50_000.0, call.volumeUsd, 0.0)
+        assertEquals(50_000.0, call.volumeUsd!!, 0.0)
+    }
+
+    @Test fun anOwnGroupUsesItsOwnHorizon() = runBlocking {
+        val store = NoCapStore.memory()
+        store.saveReport(ownReport(Horizon.H1, back = 7.67, n = 1), at)
+        val call = live("WEIRD", "WEIRD").copy(groupId = 11, groupTitle = "Signal calls", rule = null, volumeUsd = null)
+        val notice = AlertDecider(source(call), store) { at }.notify().single()
+        assertEquals("Signal calls just called \$WEIRD", notice.title)
+        assertEquals("Their calls, sold an hour later: \$10 → \$7.67. Cap.", notice.text)
+    }
+
+    @Test fun anOwnGroupWithNoReportSaysThereIsNoRecord() = runBlocking {
+        val call = live("WEIRD", "WEIRD").copy(groupId = 11, groupTitle = "Signal calls", rule = null, volumeUsd = null)
+        val notice = AlertDecider(source(call), NoCapStore.memory()) { at }.notify().single()
+        assertEquals("No record yet. Open to see it graded.", notice.text)
+    }
+
+    @Test fun anOwnDayHorizonUsesTheDayLine() = runBlocking {
+        val store = NoCapStore.memory()
+        store.saveReport(ownReport(Horizon.D1, back = 9.18, n = 1), at)
+        val call = live("WEIRD", "WEIRD").copy(groupId = 11, groupTitle = "Signal calls", rule = null, volumeUsd = null)
+        val notice = AlertDecider(source(call), store) { at }.notify().single()
+        assertEquals("Their calls, sold a day later: \$10 → \$9.18. Cap.", notice.text)
+    }
+
+    @Test fun theSameMintInTwoGroupsAlertsTwice() = runBlocking {
+        val one = live("MintA", "SMOL").copy(groupId = 1, groupTitle = "One", rule = null)
+        val two = live("MintA", "SMOL").copy(groupId = 2, groupTitle = "Two", rule = null)
+        val notices = AlertDecider(source(one, two), NoCapStore.memory()) { at }.notify()
+        assertEquals(listOf(1L, 2L), notices.map { it.call.groupId })
     }
 
     private fun source(vararg calls: LiveCall) = object : AlertSource {
@@ -103,7 +133,7 @@ class AlertDeciderTest {
 
     private suspend fun AlertDecider.notify(): List<AlertNotice> {
         val notices = plan()
-        remember(notices.map { it.mint })
+        remember(notices)
         return notices
     }
 
@@ -119,6 +149,12 @@ class AlertDeciderTest {
         totalBeforeCap = n,
         calls = emptyList(),
     )
+
+    private fun ownReport(horizon: Horizon, back: Double, n: Int) =
+        report(back, n).copy(
+            group = GroupInfo(11, "Signal calls", false, null),
+            summary = GroupSummary(n, 10.0 * n, back, 0.0, 0.0, 0.0, 0, 0, horizon),
+        )
 }
 
 private fun live(mint: String, symbol: String?, calledAt: Long = 120) = LiveCall(

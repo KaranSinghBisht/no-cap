@@ -102,6 +102,11 @@ class TdlibSource(private val config: TdlibConfig) : MessageSource {
         scans[groupId] = reader.read(groupId, since, resumeFrom) { emit(it) }
     }
 
+    /** Alert reads stay out of [scans], so a short check does not replace the grade's history facts. */
+    override fun historySince(groupId: Long, since: Instant, maxMessages: Int): Flow<RawPost> = flow {
+        reader.read(groupId, since, null, maxMessages) { emit(it) }
+    }
+
     override fun historyScan(groupId: Long): HistoryScan? = scans[groupId]
 
     override fun live(groupIds: Set<Long>): Flow<RawPost> = newMessages

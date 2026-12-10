@@ -87,6 +87,25 @@ internal fun VerifyResponse.toSession(): AuthSession {
 internal fun TradesResponse.toTrades(): WalletTrades =
     WalletTrades(address, from, to, truncated, skipped, trades.map { it.toTrade() })
 
+@Serializable
+internal data class SampleWalletResponse(
+    val sample: Boolean,
+    val rule: String,
+    val pickedAt: Long,
+    val address: String,
+    val from: Long,
+    val to: Long,
+    val truncated: Boolean = false,
+    val skipped: Int = 0,
+    val trades: List<TradeDto> = emptyList(),
+)
+
+internal fun SampleWalletResponse.toSample(): SampleWallet {
+    if (!sample || rule.isBlank() || address.isBlank()) throw ApiError.BadResponse()
+    val page = TradesResponse(address, from, to, truncated, skipped, trades).toTrades()
+    return SampleWallet(rule, address, pickedAt, page)
+}
+
 internal fun TradeDto.toTrade(): WalletTrade {
     val amount = tokenAmount.toDoubleOrNull() ?: throw ApiError.BadResponse()
     val parsed = when (side) {

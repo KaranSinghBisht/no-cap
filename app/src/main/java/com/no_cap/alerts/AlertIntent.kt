@@ -27,7 +27,8 @@ object AlertIntent {
 
     fun pending(context: Context, notice: AlertNotice): PendingIntent {
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        return PendingIntent.getActivity(context, notice.mint.hashCode(), intent(context, notice), flags)
+        val request = alertRequestCode(notice.call.groupId, notice.mint)
+        return PendingIntent.getActivity(context, request, intent(context, notice), flags)
     }
 
     fun read(intent: Intent): OpenedAlert? {
@@ -35,7 +36,7 @@ object AlertIntent {
         if (!intent.hasExtra(CALLED_AT)) return null
         val title = intent.getStringExtra(GROUP_TITLE)?.takeIf { it.isNotBlank() } ?: "Early Birds (sample)"
         val rule = intent.getStringExtra(RULE)?.trim()?.takeIf { it.isNotEmpty() }
-        return OpenedAlert(alertCallReport(liveCall(intent, mint, title, rule.orEmpty())), title, rule)
+        return OpenedAlert(alertCallReport(liveCall(intent, mint, title, rule)), title, rule)
     }
 
     fun clear(intent: Intent) {
@@ -56,13 +57,13 @@ object AlertIntent {
         }
     }
 
-    private fun liveCall(intent: Intent, mint: String, title: String, rule: String) = LiveCall(
+    private fun liveCall(intent: Intent, mint: String, title: String, rule: String?) = LiveCall(
         mint = mint,
         symbol = intent.getStringExtra(SYMBOL),
         name = intent.getStringExtra(NAME),
         pool = "",
         calledAt = intent.getLongExtra(CALLED_AT, 0L),
-        volumeUsd = 0.0,
+        volumeUsd = null,
         groupId = intent.getLongExtra(GROUP_ID, 0L),
         groupTitle = title,
         rule = rule,

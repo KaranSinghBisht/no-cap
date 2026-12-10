@@ -46,9 +46,22 @@ class AlertCopyTest {
         assertEquals("Their calls, sold a day later: \$10 → \$3.33. Cap.", alertText(report(Verdict.CAP, 10.0, 3)))
     }
 
-    @Test fun textIgnoresAReportThatIsNotTheOneDayHorizon() {
-        val other = report(Verdict.CAP, 8.38, 1).let { it.copy(summary = it.summary.copy(horizon = Horizon.H1)) }
-        assertEquals("A sample group. Open to see its record.", alertText(other))
+    @Test fun textUsesTheReportsOwnHorizon() {
+        val hour = report(Verdict.CAP, 7.67, 1).let { it.copy(summary = it.summary.copy(horizon = Horizon.H1)) }
+        val week = report(Verdict.CAP, 4.0, 1).let { it.copy(summary = it.summary.copy(horizon = Horizon.D7)) }
+        assertEquals("Their calls, sold an hour later: \$10 → \$7.67. Cap.", alertText(hour))
+        assertEquals("Their calls, sold a week later: \$10 → \$4.00. Cap.", alertText(week))
+    }
+
+    @Test fun aRealGroupWithoutARecordSaysSo() {
+        assertEquals("No record yet. Open to see it graded.", alertText(null, sample = false))
+        assertEquals("No record yet. Open to see it graded.", alertText(report(Verdict.CAP, back = 8.38, n = 0), sample = false))
+    }
+
+    @Test fun withMoreNamesCallsThatDidNotGetANotification() {
+        assertEquals("line", withMore("line", 0))
+        assertEquals("line and 1 more new call", withMore("line", 1))
+        assertEquals("line and 12 more new calls", withMore("line", 12))
     }
 
     @Test fun liveCallPageIsTooNewAndUsesTheCallMinute() {

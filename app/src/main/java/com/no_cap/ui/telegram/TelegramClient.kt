@@ -9,13 +9,17 @@ import com.no_cap.telegram.tdlib.TdlibConfig
 import com.no_cap.telegram.tdlib.TdlibSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * One TDLib session for the user's own groups.
@@ -28,6 +32,7 @@ class TelegramClient(
     private val appVersion: String,
 ) {
     private val gate = Mutex()
+    private val watchScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _state = MutableStateFlow<SourceState>(SourceState.SignedOut)
     val state: StateFlow<SourceState> = _state.asStateFlow()
     private var source: TdlibSource? = null
@@ -36,7 +41,11 @@ class TelegramClient(
 
     fun messages(): MessageSource? = source
 
-    suspend fun start(scope: CoroutineScope): Result<Unit> = gate.withLock {
+    /**
+     * Opens TDLib at most once until [disconnect]. The state watcher lives on [watchScope],
+     * so a screen that is cleared does not stop it.
+     */
+    suspend fun start(): Result<Unit> = gate.withLock {
         if (source != null) return Result.success(Unit)
         _state.value = SourceState.Starting
         val credentials = try {
@@ -48,8 +57,17 @@ class TelegramClient(
         }
         val created = open(credentials).getOrElse { return Result.failure(it) }
         source = created
-        watch(scope, created, epoch)
+        watch(created, epoch)
         return Result.success(Unit)
+    }
+
+    /** True when the session is Ready within [timeoutMs]. Login steps and a still-starting client are false. */
+    suspend fun awaitReady(timeoutMs: Long = READY_WAIT_MS): Boolean {
+        if (state.value is SourceState.Ready) return true
+        val seen = withTimeoutOrNull(timeoutMs) {
+            state.first { it is SourceState.Ready || it.blocksAlertRead() }
+        }
+        return seen is SourceState.Ready
     }
 
     suspend fun submitPhone(phone: String): Result<Unit> = step { it.submitPhone(phone) }
@@ -81,6 +99,7 @@ class TelegramClient(
         val current = source
         source = null
         _state.value = SourceState.SignedOut
+        markTelegramLoggedIn(context, false)
         if (current == null) return Result.success(Unit)
         return try {
             current.disconnect()
@@ -101,11 +120,22 @@ class TelegramClient(
         Result.failure(IllegalStateException("Telegram couldn't load", e))
     }
 
-    private fun watch(scope: CoroutineScope, created: TdlibSource, stamp: Int) {
+    private fun watch(created: TdlibSource, stamp: Int) {
         watch?.cancel()
-        watch = scope.launch {
-            created.state.collect { if (stamp == epoch) _state.value = it }
+        watch = watchScope.launch {
+            created.state.collect { incoming ->
+                if (stamp != epoch) return@collect
+                _state.value = incoming
+                if (incoming is SourceState.Ready) markTelegramLoggedIn(context, true)
+            }
         }
+    }
+
+    private fun SourceState.blocksAlertRead(): Boolean =
+        this !is SourceState.Starting && this !is SourceState.Ready
+
+    private companion object {
+        const val READY_WAIT_MS = 20_000L
     }
 
     private suspend fun step(block: suspend (TdlibSource) -> Result<Unit>): Result<Unit> {

@@ -7,6 +7,7 @@ import com.no_cap.core.verdict.Baseline
 import com.no_cap.core.wallet.GradedPick
 import com.no_cap.core.wallet.Pick
 import com.no_cap.core.wallet.Picks
+import com.no_cap.core.wallet.WalletTrade
 import com.no_cap.core.wallet.YouGraded
 import com.no_cap.core.wallet.YouGradedSummary
 import com.no_cap.data.api.ApiError
@@ -68,12 +69,21 @@ class PickGrader(
     suspend fun run(token: String, onProgress: (Int, Int) -> Unit): GradeOutcome {
         val to = now().epochSecond
         val page = auth.trades(token, to - WINDOW_SECONDS, to)
-        val picks = Picks.fromTrades(page.trades)
+        return gradeTrades(page.trades, page.truncated, onProgress)
+    }
+
+    /** Grades trades the caller already loaded. The sample wallet uses this, on its own store. */
+    suspend fun gradeTrades(
+        trades: List<WalletTrade>,
+        truncated: Boolean,
+        onProgress: (Int, Int) -> Unit,
+    ): GradeOutcome {
+        val picks = Picks.fromTrades(trades)
         if (picks.isEmpty()) return GradeOutcome.Empty(NO_BUYS_MESSAGE)
         onProgress(0, picks.size)
         val tokens = resolve(picks.map { it.mint })
         val rows = gradeAll(picks, tokens, onProgress)
-        return done(page.truncated, rows, tokens)
+        return done(truncated, rows, tokens)
     }
 
     private suspend fun resolve(mints: List<String>): Map<String, ResolvedToken> {

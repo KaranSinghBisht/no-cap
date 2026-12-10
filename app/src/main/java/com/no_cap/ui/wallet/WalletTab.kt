@@ -18,8 +18,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.no_cap.ui.common.InkButton
 import com.no_cap.ui.common.LoudCard
 import com.no_cap.ui.common.LoudScreen
@@ -43,28 +45,37 @@ fun WalletTab(
     modifier: Modifier = Modifier,
 ) {
     val signedIn = sessionAddress(you.phase) != null
+    val showing = you.sample as? SampleUi.Showing
+    val sampleModel: WalletViewModel? = if (LocalInspectionMode.current) null else viewModel()
+    val onSample: () -> Unit = { if (sampleModel != null) sampleModel.showSample() }
+    val onBack: () -> Unit = { if (sampleModel != null) sampleModel.backToMyWallet() }
     LaunchedEffect(signedIn) {
         if (signedIn) onSession()
     }
     LoudScreen(modifier) {
-        WalletTitle(if (signedIn) onDisconnect else null)
-        if (signedIn) SeekerMarks(you)
-        if (signedIn) {
-            YouGradedScreen(you, onGrade, onSignIn, Modifier.weight(1f).fillMaxWidth())
-        } else {
-            SignInCard(you, onSignIn, Modifier.weight(1f).fillMaxWidth())
+        WalletTitle(if (signedIn) onDisconnect else null, sample = showing != null)
+        when {
+            showing != null -> SampleGraded(showing, onBack, Modifier.weight(1f).fillMaxWidth())
+            signedIn -> {
+                SeekerMarks(you)
+                YouGradedScreen(you, onGrade, onSignIn, Modifier.weight(1f).fillMaxWidth(), onSample)
+            }
+            else -> SignInCard(you, onSignIn, onSample, Modifier.weight(1f).fillMaxWidth())
         }
     }
 }
 
 @Composable
-private fun WalletTitle(onDisconnect: (() -> Unit)?) {
+private fun WalletTitle(onDisconnect: (() -> Unit)?, sample: Boolean) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = NoCapDimens.screenPad, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("YOU, GRADED", style = NoCapType.heading.copy(color = NoCapColors.onGround), modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("YOU, GRADED", style = NoCapType.heading.copy(color = NoCapColors.onGround))
+            if (sample) LoudStamp(SAMPLE_WALLET_STICKER, fill = NoCapColors.highlight, compact = true)
+        }
         if (onDisconnect != null) InkButton("Disconnect", onClick = onDisconnect, filled = true)
     }
 }
@@ -90,14 +101,18 @@ private fun GenesisRow(address: String?) {
 }
 
 @Composable
-private fun SignInCard(you: YouGradedUi, onSignIn: () -> Unit, modifier: Modifier) {
+private fun SignInCard(you: YouGradedUi, onSignIn: () -> Unit, onSample: () -> Unit, modifier: Modifier) {
     val signing = you.phase is YouPhase.SigningIn
-    Column(modifier.verticalScroll(rememberScrollState()).padding(NoCapDimens.screenPad)) {
+    Column(
+        modifier.verticalScroll(rememberScrollState()).padding(NoCapDimens.screenPad),
+        verticalArrangement = Arrangement.spacedBy(WalletStyle.gap),
+    ) {
         LoudCard {
             Text(SIGN_IN_COPY, style = WalletStyle.largeStyle(), textAlign = TextAlign.Center, color = NoCapColors.ink)
             if (signing) SigningIn() else SeekerConnect(onSignIn)
             you.notice?.let { Text(it, color = NoCapColors.redInk, style = WalletStyle.smallStyle(), textAlign = TextAlign.Center) }
         }
+        SampleStatus(you.sample, onSample)
     }
 }
 

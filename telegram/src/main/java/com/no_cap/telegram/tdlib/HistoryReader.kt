@@ -16,16 +16,18 @@ internal class HistoryReader(private val client: TdClient, private val filter: P
         groupId: Long,
         since: Instant,
         resumeFrom: Long?,
+        cap: Int = MAX_MESSAGES,
         emit: suspend (RawPost) -> Unit,
     ): HistoryScan {
+        val limit = cap.coerceIn(1, MAX_MESSAGES)
         var fromId = resumeFrom ?: 0L
         var seen = 0
         var newest: Instant? = null
         var oldest: Instant? = null
-        while (seen < MAX_MESSAGES) {
+        while (seen < limit) {
             val messages = page(groupId, fromId) ?: return finished(newest, oldest, seen, ReadStop.END)
             if (newest == null) newest = Instant.ofEpochSecond(messages.first().date.toLong())
-            val step = takePage(messages, since, seen, emit)
+            val step = takePage(messages, since, seen, limit, emit)
             seen = step.seen
             if (step.oldest != null) oldest = step.oldest
             if (step.reason != null) return finished(newest, oldest, seen, step.reason)
@@ -45,28 +47,30 @@ internal class HistoryReader(private val client: TdClient, private val filter: P
         messages: List<TdApi.Message>,
         since: Instant,
         seen: Int,
+        cap: Int,
         emit: suspend (RawPost) -> Unit,
     ): Step {
         val cutoff = messages.indexOfFirst { it.date.toLong() < since.epochSecond }
         if (cutoff == 0) return Step(if (seen == 0) messages.size else seen, ReadStop.AGE, null)
         val window = if (cutoff < 0) messages else messages.subList(0, cutoff)
-        return emitWindow(window, seen, cutoff >= 0, emit)
+        return emitWindow(window, seen, cutoff >= 0, cap, emit)
     }
 
     private suspend fun emitWindow(
         messages: List<TdApi.Message>,
         seen: Int,
         hitAge: Boolean,
+        cap: Int,
         emit: suspend (RawPost) -> Unit,
     ): Step {
         var count = seen
         var oldest: Instant? = null
         for (message in messages) {
-            if (count >= MAX_MESSAGES) return Step(count, ReadStop.CAP, oldest)
+            if (count >= cap) return Step(count, ReadStop.CAP, oldest)
             count++
             oldest = Instant.ofEpochSecond(message.date.toLong())
             emitKept(message, emit)
-            if (count >= MAX_MESSAGES) return Step(count, ReadStop.CAP, oldest)
+            if (count >= cap) return Step(count, ReadStop.CAP, oldest)
         }
         return Step(count, if (hitAge) ReadStop.AGE else null, oldest)
     }

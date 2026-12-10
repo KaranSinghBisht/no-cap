@@ -27,8 +27,8 @@ class AlertDecider(
         return noticesFor(fresh)
     }
 
-    suspend fun remember(mints: Collection<String>) {
-        store.rememberNotified(mints, now())
+    suspend fun remember(notices: Collection<AlertNotice>) {
+        store.rememberNotified(notices.map { alertKey(it.call.groupId, it.mint) }, now())
     }
 
     private suspend fun noticesFor(calls: List<LiveCall>): List<AlertNotice> {
@@ -44,7 +44,7 @@ class AlertDecider(
     private fun selectFresh(calls: List<LiveCall>, seen: MutableSet<String>): List<LiveCall> {
         val fresh = ArrayList<LiveCall>()
         for (call in calls) {
-            if (call.mint.isBlank() || !seen.add(call.mint)) continue
+            if (call.mint.isBlank() || !seen.add(alertKey(call.groupId, call.mint))) continue
             fresh += call
         }
         return fresh
@@ -53,7 +53,7 @@ class AlertDecider(
     private fun notice(call: LiveCall, report: GroupReport?) = AlertNotice(
         mint = call.mint,
         title = alertTitle(call.groupTitle, call.symbol, call.mint),
-        text = alertText(report),
+        text = withMore(alertText(report, sample = call.rule != null), call.more),
         call = call,
     )
 }

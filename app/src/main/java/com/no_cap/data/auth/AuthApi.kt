@@ -32,6 +32,17 @@ data class WalletTrades(
     val trades: List<WalletTrade>,
 )
 
+/**
+ * `GET /v1/sample/wallet`. A real wallet picked by [rule] at [pickedAt] (Unix seconds).
+ * [trades] is the same 90-day list the signed-in route returns.
+ */
+data class SampleWallet(
+    val rule: String,
+    val address: String,
+    val pickedAt: Long,
+    val trades: WalletTrades,
+)
+
 /** Sign-in and the signed-in wallet's trades. Throws [com.no_cap.data.api.ApiError]. */
 interface AuthApi {
     /** Nonce for Sign-In With Solana, not bound to an address. Call this before opening the wallet. */
@@ -40,4 +51,7 @@ interface AuthApi {
     suspend fun verify(address: String, signedMessageB64: String, signatureB64: String): AuthSession
 
     suspend fun trades(token: String, fromSec: Long, toSec: Long): WalletTrades
+
+    /** The labelled sample wallet. No session. */
+    suspend fun sampleWallet(): SampleWallet
 }

@@ -114,6 +114,29 @@ class NoCapStore internal constructor(private val files: StoreFiles) {
         return kept.map { it.mint }.toSet()
     }
 
+    /** Epoch seconds of the last successful alert read for [groupId]. Null until the first run. */
+    suspend fun watermark(groupId: Long): Long? {
+        val file = read(StorePaths.watermarks(), WatermarksFile.serializer()) ?: return null
+        return file.groups.firstOrNull { it.groupId == groupId }?.at
+    }
+
+    /** Stores the alert watermark. A disk failure is kept in [problems] and this returns. */
+    suspend fun saveWatermark(groupId: Long, epochSeconds: Long) {
+        val path = StorePaths.watermarks()
+        try {
+            files.update(path, WatermarksFile.serializer(), WatermarksFile()) { current ->
+                val kept = current.groups.filterNot { it.groupId == groupId }
+                WatermarksFile(kept + WatermarkEntry(groupId, epochSeconds))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            note(path, e)
+        } catch (e: SerializationException) {
+            note(path, e)
+        }
+    }
+
     /** Remember [mints] as notified at [at]. A mint already inside the window keeps its earlier time. */
     suspend fun rememberNotified(mints: Collection<String>, at: Instant) {
         val incoming = mints.filter { it.isNotBlank() }.distinct()

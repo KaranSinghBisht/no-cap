@@ -21,10 +21,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.no_cap.BuildConfig
+import com.no_cap.ui.telegram.PickedIds
 import com.no_cap.ui.theme.NoCapColors
 import com.no_cap.ui.theme.NoCapDimens
 
 private const val ALERTS_OFF = "Notifications are off for No Cap. Turn them on in Settings to get alerts."
+private const val OWN_ALERTS = "Alerts for new calls"
+private const val OWN_ALERTS_DETAIL = "your groups, and Early Birds (sample)"
+private const val SAMPLE_ALERTS = "Live alerts from Early Birds (sample)"
+
+internal fun alertSwitchLabel(hasPicks: Boolean): Pair<String, String?> =
+    if (hasPicks) OWN_ALERTS to OWN_ALERTS_DETAIL else SAMPLE_ALERTS to null
 
 @Composable
 fun SampleAlertsRow(
@@ -48,12 +55,16 @@ fun SampleAlertsRow(
 
 @Composable
 private fun AlertSwitch(enabled: Boolean, onChecked: (Boolean) -> Unit) {
+    val label = alertSwitchLabel(PickedIds.open(LocalContext.current).read().isNotEmpty())
     Row(
         Modifier.fillMaxWidth().heightIn(min = NoCapDimens.touch),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(GroupsStyle.gap),
     ) {
-        Text("Live alerts from Early Birds (sample)", style = GroupsStyle.largeStyle(), modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(GroupsStyle.tight)) {
+            Text(label.first, style = GroupsStyle.largeStyle())
+            label.second?.let { Text(it, style = GroupsStyle.smallStyle()) }
+        }
         Switch(
             checked = enabled,
             onCheckedChange = onChecked,

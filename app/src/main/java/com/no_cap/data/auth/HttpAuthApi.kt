@@ -26,6 +26,9 @@ class HttpAuthApi(private val baseUrl: String) : AuthApi, SeekerApi {
         return decode<TradesResponse>(get(path, token)).toTrades()
     }
 
+    override suspend fun sampleWallet(): SampleWallet =
+        decode<SampleWalletResponse>(exchange("GET", "/v1/sample/wallet", null, null)).toSample()
+
     override suspend fun seeker(token: String): SeekerStatus =
         decode<SeekerResponse>(get("/v1/wallet/seeker", token)).toStatus()
 

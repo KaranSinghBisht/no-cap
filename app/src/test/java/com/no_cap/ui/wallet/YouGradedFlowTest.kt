@@ -17,6 +17,7 @@ import com.no_cap.data.api.SampleLive
 import com.no_cap.data.auth.AuthApi
 import com.no_cap.data.auth.AuthSession
 import com.no_cap.data.auth.AuthStart
+import com.no_cap.data.auth.SampleWallet
 import com.no_cap.data.auth.WalletTrades
 import com.no_cap.data.store.NoCapStore
 import kotlinx.coroutines.runBlocking
@@ -95,6 +96,7 @@ private fun tradeAuth(vararg trades: WalletTrade) = object : AuthApi {
         to = toSec
         return WalletTrades("addr", fromSec, toSec, false, 0, trades.toList())
     }
+    override suspend fun sampleWallet(): SampleWallet = error("unused")
 }
 
 private fun grader(auth: AuthApi, prices: PriceApi, store: NoCapStore = prices.store) =

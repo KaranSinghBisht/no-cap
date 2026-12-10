@@ -2,6 +2,7 @@ package com.no_cap.telegram
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import java.time.Instant
 
 /**
@@ -16,6 +17,13 @@ interface MessageSource {
 
     /** Posts from newest to oldest, stopping at [since]. Resumes below [resumeFrom] when given. */
     fun history(groupId: Long, since: Instant, resumeFrom: Long?): Flow<RawPost>
+
+    /**
+     * Posts newer than [since], newest first, reading at most [maxMessages] messages.
+     * TDLib stops there. A source that cannot stop early may return its whole window.
+     */
+    fun historySince(groupId: Long, since: Instant, maxMessages: Int): Flow<RawPost> =
+        if (maxMessages < 1) emptyFlow() else history(groupId, since, null)
 
     /**
      * Counts from the last [history] read of [groupId]: newest message, messages of any kind, and why it stopped.

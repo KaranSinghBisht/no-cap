@@ -21,14 +21,13 @@ import com.no_cap.telegram.GroupInfo
 import com.no_cap.telegram.SourceState
 import com.no_cap.ui.telegram.LoginScreen
 import com.no_cap.ui.telegram.PickedIds
-import com.no_cap.ui.telegram.TelegramClient
+import com.no_cap.ui.telegram.TelegramHub
 import com.no_cap.ui.telegram.TelegramPage
 import com.no_cap.ui.telegram.TelegramUi
 import com.no_cap.ui.common.motion.MotionMath
 import com.no_cap.ui.telegram.addPublicPick
 import com.no_cap.ui.telegram.failureText
 import com.no_cap.ui.telegram.planOwnPicks
-import com.no_cap.ui.telegram.telegramUseTestDc
 import com.no_cap.ui.telegram.togglePick
 import com.no_cap.ui.telegram.toLoginScreen
 import com.no_cap.ui.telegram.withPublicResult
@@ -79,12 +78,7 @@ class GroupsViewModel(app: Application) : AndroidViewModel(app) {
     private val store = NoCapStore(LocalStore.open(app))
     private val picks = PickedIds.open(app)
     private var api: NoCapApi = HttpNoCapApi(BuildConfig.API_BASE)
-    private val client = TelegramClient(
-        context = app,
-        fetchConfig = { api.telegramConfig() },
-        useTestDc = telegramUseTestDc(BuildConfig.DEBUG),
-        appVersion = BuildConfig.VERSION_NAME,
-    )
+    private val client = TelegramHub.client(app)
     private val _ui = MutableStateFlow(GroupsUi(alertsOn = AlertPrefs.open(app).enabled()))
     val ui: StateFlow<GroupsUi> = _ui.asStateFlow()
 
@@ -144,7 +138,7 @@ class GroupsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun connectTelegram() {
         viewModelScope.launch {
-            client.start(viewModelScope).onFailure { error ->
+            TelegramHub.start(getApplication()).onFailure { error ->
                 showLogin(LoginScreen.Failed(failureText(error)))
                 return@launch
             }
@@ -227,7 +221,7 @@ class GroupsViewModel(app: Application) : AndroidViewModel(app) {
         drain = null
         sawReady = false
         viewModelScope.launch {
-            val result = client.disconnect()
+            val result = TelegramHub.disconnect(getApplication())
             picks.clear()
             _ui.update { ui ->
                 val telegram = if (result.isSuccess) TelegramUi() else TelegramUi(loginError = failureText(result.exceptionOrNull() ?: return@update ui))
@@ -286,7 +280,7 @@ class GroupsViewModel(app: Application) : AndroidViewModel(app) {
     private fun resumeOwn() {
         if (picks.read().isEmpty()) return
         if (client.messages() == null) {
-            viewModelScope.launch { client.start(viewModelScope) }
+            viewModelScope.launch { TelegramHub.start(getApplication()) }
             return
         }
         if (client.state.value is SourceState.Ready) loadOwnGroups()

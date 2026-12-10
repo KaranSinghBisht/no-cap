@@ -10,12 +10,12 @@ import {
 import type { Candle, CgOhlcv } from "../coingecko/types.js";
 import { TtlCache, cacheControl } from "../lib/cache.js";
 import { AppError } from "../lib/errors.js";
+import { sampleWalletResponse } from "./sampleWallet.js";
 
 const GROUP = {
   id: -9001,
   title: "Early Birds (sample)",
-  rule:
-    "Among new pump.fun tokens CoinGecko lists, calls a token the minute its trading volume since launch passes $10,000, if that happens within its first hour.",
+  rule: "Among new pump.fun tokens CoinGecko lists, calls a token the minute its trading volume since launch passes $10,000, if that happens within its first hour.",
 };
 
 const BUDGET = 35;
@@ -57,7 +57,8 @@ export const clearSampleCache = () => {
   found.clear();
 };
 
-const isRateLimited = (e: unknown): boolean => e instanceof AppError && e.code === "rate_limited";
+const isRateLimited = (e: unknown): boolean =>
+  e instanceof AppError && e.code === "rate_limited";
 
 function toCandles(res: CgOhlcv | null): Candle[] {
   const list = res?.data?.attributes?.ohlcv_list;
@@ -75,13 +76,18 @@ function toCandles(res: CgOhlcv | null): Candle[] {
  * The first minute whose running volume reaches $10,000. Returns the call at the
  * end of that minute, or null when the crossing falls after the token's first hour.
  */
-function findCall(candles: Candle[], createdAtSec: number): { calledAt: number; volumeUsd: number } | null {
+function findCall(
+  candles: Candle[],
+  createdAtSec: number,
+): { calledAt: number; volumeUsd: number } | null {
   let total = 0;
   for (const k of candles) {
     total += k[5];
     if (total >= VOLUME_THRESHOLD_USD) {
       const end = k[0] + 60;
-      return end - createdAtSec <= FIRST_HOUR_SECONDS ? { calledAt: end, volumeUsd: total } : null;
+      return end - createdAtSec <= FIRST_HOUR_SECONDS
+        ? { calledAt: end, volumeUsd: total }
+        : null;
     }
   }
   return null;
@@ -106,11 +112,25 @@ function pruneStale(nowSec: number): void {
 }
 
 /** Runs one refresh against CoinGecko. Exported so tests can pass a small budget. */
-export async function refreshSample(nowSec: number, budgetLimit = BUDGET): Promise<SampleAnswer> {
+export async function refreshSample(
+  nowSec: number,
+  budgetLimit = BUDGET,
+): Promise<SampleAnswer> {
   pruneStale(nowSec);
-  const budget = newBudget(budgetLimit);
-  let partial = false;
+  const partial = await fillCalls(newBudget(budgetLimit), nowSec);
+  const calls = [...found.values()]
+    .filter((k) => k.calledAt >= nowSec - ANSWER_WINDOW_SECONDS)
+    .sort((a, b) => b.calledAt - a.calledAt);
+  return {
+    group: GROUP,
+    calls,
+    asOf: nowSec,
+    ...(partial ? { partial: true } : {}),
+  };
+}
 
+async function fillCalls(budget: Budget, nowSec: number): Promise<boolean> {
+  let partial = false;
   let candidates: Candidate[];
   try {
     candidates = await fetchCandidates(budget, nowSec);
@@ -119,38 +139,46 @@ export async function refreshSample(nowSec: number, budgetLimit = BUDGET): Promi
     candidates = [];
     partial = true;
   }
-
   for (const cand of candidates) {
     if (found.has(cand.mint)) continue;
-    if (budgetExhausted(budget)) {
-      partial = true;
-      break;
-    }
-    try {
-      const candles = await fetchCandles(budget, cand.mint);
-      const hit = findCall(candles, cand.createdAtSec);
-      if (hit) {
-        found.set(cand.mint, {
-          mint: cand.mint,
-          symbol: cand.symbol,
-          name: cand.name,
-          pool: cand.pool,
-          calledAt: hit.calledAt,
-          volumeUsd: hit.volumeUsd,
-        });
-      }
-    } catch (e) {
-      // One token failing upstream must not cost every phone its live calls: skip it and say the answer is partial.
-      partial = true;
-      if (isRateLimited(e)) break;
-    }
+    if (budgetExhausted(budget)) return true;
+    const failed = await rememberCall(budget, cand);
+    if (failed === "rate") return true;
+    if (failed === "partial") partial = true;
   }
+  return partial;
+}
 
-  const calls = [...found.values()]
-    .filter((k) => k.calledAt >= nowSec - ANSWER_WINDOW_SECONDS)
-    .sort((a, b) => b.calledAt - a.calledAt);
+/** "rate" stops the scan. "partial" skips this token and keeps going. */
+async function rememberCall(
+  budget: Budget,
+  cand: Candidate,
+): Promise<"ok" | "partial" | "rate"> {
+  try {
+    const hit = findCall(
+      await fetchCandles(budget, cand.mint),
+      cand.createdAtSec,
+    );
+    if (hit) found.set(cand.mint, called(cand, hit));
+    return "ok";
+  } catch (e) {
+    // One token failing upstream must not cost every phone its live calls.
+    return isRateLimited(e) ? "rate" : "partial";
+  }
+}
 
-  return { group: GROUP, calls, asOf: nowSec, ...(partial ? { partial: true } : {}) };
+function called(
+  cand: Candidate,
+  hit: { calledAt: number; volumeUsd: number },
+): SampleCall {
+  return {
+    mint: cand.mint,
+    symbol: cand.symbol,
+    name: cand.name,
+    pool: cand.pool,
+    calledAt: hit.calledAt,
+    volumeUsd: hit.volumeUsd,
+  };
 }
 
 export const sampleRoute = new Hono();
@@ -164,4 +192,10 @@ sampleRoute.get("/live", async (c) => {
   }
   c.header("Cache-Control", cacheControl(CACHE_TTL_SECONDS, BROWSER_MAX_AGE));
   return c.json(entry.body);
+});
+
+sampleRoute.get("/wallet", async (c) => {
+  const answer = await sampleWalletResponse();
+  c.header("Cache-Control", answer.cacheControl);
+  return c.json(answer.body);
 });

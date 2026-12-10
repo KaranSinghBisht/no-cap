@@ -25,9 +25,10 @@ data class YouGradedSummary(
     val horizon: Horizon,
 ) {
     /** "Your 23 picks, sold a day later: $230 in, $171 back. Random coins of the same age: $188." */
-    fun headline(): String {
+    /** [whose] is "Its" for a wallet that isn't the user's. */
+    fun headline(whose: String = "Your"): String {
         val picks = if (n == 1) "pick" else "picks"
-        val base = "Your $n $picks, sold ${later(horizon)}: \$${dollars(invested)} in, \$${dollars(back)} back"
+        val base = "$whose $n $picks, sold ${later(horizon)}: \$${dollars(invested)} in, \$${dollars(back)} back"
         return if (randomBack != null) "$base. Random coins of the same age: \$${dollars(randomBack)}." else base
     }
 

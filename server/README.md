@@ -3,7 +3,7 @@
 TypeScript + Hono. Holds the CoinGecko key so the app never sees it. Runs locally with Node and deploys to Vercel Functions (Node runtime): `src/index.ts` default-exports the Hono app, which Vercel detects with no config.
 
 ## Endpoints
-`GET /health`, `GET /v1/resolve?a=<addr>,…` (max 30), `GET /v1/candles/{mint}/{minute}`, `GET /v1/sample/live`, `GET /v1/telegram`, `POST /v1/auth/start`, `POST /v1/auth/verify`, `GET /v1/wallet/trades`, `GET /v1/wallet/seeker`, `POST /v1/receipts/prepare`, `POST /v1/receipts/submit`, `GET /v1/receipts/status/:signature`. See `docs/SPEC.md` section 10. Errors are always `{ "error": { "code", "message" } }`.
+`GET /health`, `GET /v1/resolve?a=<addr>,…` (max 30), `GET /v1/candles/{mint}/{minute}`, `GET /v1/sample/live`, `GET /v1/sample/wallet`, `GET /v1/telegram`, `POST /v1/auth/start`, `POST /v1/auth/verify`, `GET /v1/wallet/trades`, `GET /v1/wallet/seeker`, `POST /v1/receipts/prepare`, `POST /v1/receipts/submit`, `GET /v1/receipts/status/:signature`. See `docs/SPEC.md` section 10. Errors are always `{ "error": { "code", "message" } }`.
 
 ### Public pages and assetlinks
 - `GET /` — landing page, plain HTML in the app's look. No scripts or tracking.
@@ -35,6 +35,13 @@ Memo transactions on devnet (default) or mainnet. The app wallet signs; the serv
 `GET /v1/sample/live` runs the Early Birds (sample) rule over real CoinGecko history and returns the calls made in the last 60 minutes, newest first:
 `{ group: { id: -9001, title: "Early Birds (sample)", rule }, calls: [{ mint, symbol, name, pool, calledAt, volumeUsd }], asOf, partial? }`.
 Candidates are the pump.fun / PumpSwap pools CoinGecko lists (`/onchain/pools/megafilter (pump.fun and PumpSwap pools under 2 hours old with at least $20k volume, newest first)`, pages 1 and 2) whose base token ends in `pump` and was created in the last 75 minutes. A call is the end of the first minute whose running `volumeUsd` since launch reaches $50,000, if that minute ends within the token's first hour. The whole answer is cached in memory for 10 minutes (`Cache-Control: public, s-maxage=600, max-age=300`) so many phones polling cost CoinGecko at most one refresh per 10 minutes. At most 35 CoinGecko calls per refresh; if the budget or a 429 stops a refresh early, the partial answer is returned with `partial: true`.
+
+### Sample wallet
+`GET /v1/sample/wallet` (no session) returns one real wallet's trades, picked by a stated rule, in the same shape as `GET /v1/wallet/trades`, plus `sample: true`, `rule` and `pickedAt`. The rule: take CoinGecko's 10 trending Solana pools (`/onchain/networks/solana/trending_pools`); in each pool's newest page of trades over $50 from the last 24 hours (`/onchain/networks/solana/pools/{pool}/trades`), find wallets that bought once and didn't sell; keep the 20 that did so in the most pools (ties by larger buy, then address); the sample is the one of those 20 that bought the most different coins in its latest 300 trades from the 14 days before yesterday. The window ends a day ago so every buy has a day-later price. Why trending pools: a page of their trades holds 100 or more wallets, while the most traded new pools hold a dozen bots (checked Dec 10, 2026). Cached 6 hours in memory; a failed refresh serves the last answer for up to 24 hours. 404 `not_found` when no wallet qualifies.
+
+`{ sample: true, rule, pickedAt, address, from, to, truncated, skipped, trades: [{ tx, at, side, mint, tokenAmount, usd }] }`.
+
+`rule` is one sentence stating the pick. Pool trades are followed with `meta.next_cursor` (query `cursor`), at most 10 pages; a cursor still remaining after that is `502 upstream`, so a partial list cannot choose the wallet. The pick and its trades are cached in memory for 6 hours (`Cache-Control: public, s-maxage=21600, max-age=300`), with one refresh in flight at a time. If a refresh fails and a previous answer is under 24 hours old, that answer is served. No pool or no buyer is `404 not_found`. With nothing cached, CoinGecko failures are `502 upstream` or `503 rate_limited`.
 
 ## Environment
 | Variable | Use |

@@ -49,6 +49,34 @@ class AuthMappingTest {
         assertEquals(4.25, page.trades[1].usd, 0.0)
     }
 
+    @Test fun sampleWalletKeepsTheRuleAndTheTrades() {
+        val page = AuthJson.decodeFromString<SampleWalletResponse>(
+            """{ "sample": true, "rule": "Among Solana pools created in the last 48 hours, this wallet bought the most.",
+                "pickedAt": 1700000000, "address": "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+                "from": 1, "to": 2, "truncated": false, "skipped": 1, "trades": [
+                { "tx": "buy1", "at": 1700000000, "side": "buy", "mint": "MINT", "tokenAmount": "1.5", "usd": 10.0 } ] }""",
+        ).toSample()
+        assertTrue(page.trades.address == page.address)
+        assertEquals("Among Solana pools created in the last 48 hours, this wallet bought the most.", page.rule)
+        assertEquals("7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", page.address)
+        assertEquals(1700000000L, page.pickedAt)
+        assertEquals(1, page.trades.skipped)
+        assertEquals(Side.BUY, page.trades.trades[0].side)
+        assertEquals(1.5, page.trades.trades[0].tokenAmount, 0.0)
+        assertEquals(Instant.ofEpochSecond(1700000000), page.trades.trades[0].at)
+        assertBadSample(SampleWalletResponse(false, "r", 1, "a", 1, 2))
+        assertBadSample(SampleWalletResponse(true, " ", 1, "a", 1, 2))
+    }
+
+    private fun assertBadSample(dto: SampleWalletResponse) {
+        try {
+            dto.toSample()
+            fail()
+        } catch (e: ApiError.BadResponse) {
+            assertEquals("Unexpected answer from the server", e.message)
+        }
+    }
+
     @Test fun badTradeIsABadResponse() {
         val dto = AuthJson.decodeFromString<TradeDto>(
             """{ "tx": "t", "at": 1, "side": "hold", "mint": "M", "tokenAmount": "1", "usd": 1.0 }""",
