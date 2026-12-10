@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -22,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import com.no_cap.ui.common.InkButton
 import com.no_cap.ui.common.LoudCard
 import com.no_cap.ui.common.LoudScreen
+import com.no_cap.ui.common.shortMint
+import com.no_cap.ui.receipt.LoudStamp
 import com.no_cap.ui.theme.NoCapColors
 import com.no_cap.ui.theme.NoCapDimens
 import com.no_cap.ui.theme.NoCapType
@@ -36,11 +39,16 @@ fun WalletTab(
     onSignIn: () -> Unit,
     onDisconnect: () -> Unit,
     onGrade: () -> Unit,
+    onSession: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val signedIn = sessionAddress(you.phase) != null
+    LaunchedEffect(signedIn) {
+        if (signedIn) onSession()
+    }
     LoudScreen(modifier) {
         WalletTitle(if (signedIn) onDisconnect else null)
+        if (signedIn) SeekerMarks(you)
         if (signedIn) {
             YouGradedScreen(you, onGrade, onSignIn, Modifier.weight(1f).fillMaxWidth())
         } else {
@@ -58,6 +66,26 @@ private fun WalletTitle(onDisconnect: (() -> Unit)?) {
     ) {
         Text("YOU, GRADED", style = NoCapType.heading.copy(color = NoCapColors.onGround), modifier = Modifier.weight(1f))
         if (onDisconnect != null) InkButton("Disconnect", onClick = onDisconnect, filled = true)
+    }
+}
+
+@Composable
+private fun SeekerMarks(you: YouGradedUi) {
+    if (!you.seekerHolder && you.seekerSkr <= 0L) return
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = NoCapDimens.screenPad),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (you.seekerHolder) GenesisRow(sessionAddress(you.phase))
+        if (you.seekerSkr > 0L) Text(formatSkr(you.seekerSkr), style = NoCapType.eyebrow.copy(color = NoCapColors.onGround))
+    }
+}
+
+@Composable
+private fun GenesisRow(address: String?) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (address != null) Text(shortMint(address), style = NoCapType.eyebrow.copy(color = NoCapColors.onGround))
+        LoudStamp("SEEKER GENESIS HOLDER", compact = true)
     }
 }
 

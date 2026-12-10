@@ -17,6 +17,7 @@ import com.no_cap.data.store.LocalStore
 import com.no_cap.data.store.NoCapStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlin.jvm.Volatile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,6 +41,8 @@ data class YouGradedUi(
     val phase: YouPhase = YouPhase.SignedOut,
     val notice: String? = null,
     val followingCost: FollowingCostUi = FollowingCostUi.Idle,
+    val seekerHolder: Boolean = false,
+    val seekerSkr: Long = 0,
 )
 
 class WalletViewModel(app: Application) : AndroidViewModel(app) {
@@ -52,7 +55,12 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     val ui: StateFlow<YouGradedUi> = _ui.asStateFlow()
 
     private var job: Job? = null
+    private var seekerJob: Job? = null
+    private var seekerAddress: String? = null
     private var epoch = 0
+
+    @Volatile
+    private var keepReceipts = true
 
     init {
         val session = sessions.current()
@@ -64,16 +72,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     fun signIn(host: ComponentActivity, client: WalletClient) {
         launch { gen ->
+            seekerJob?.cancel()
+            seekerAddress = null
             _ui.value = YouGradedUi(YouPhase.SigningIn)
-            val outcome = try {
-                SignInFlow(auth, sessions, client.signing(host)).run()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // Debug builds name the error so a failing wallet step can be diagnosed; release keeps it plain.
-                val detail = if (BuildConfig.DEBUG) " (${e.javaClass.simpleName}: ${e.message})" else ""
-                SignInOutcome.Failed("Couldn't sign in.$detail")
-            }
+            val outcome = performSignIn(host, client)
             if (!still(gen)) {
                 if (outcome is SignInOutcome.Ok) sessions.clear()
                 return@launch
@@ -82,21 +84,54 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Signs in without the Wallet tab's "Signing in" card, then returns the outcome. */
+    suspend fun signInNow(host: ComponentActivity, client: WalletClient): SignInOutcome {
+        val outcome = performSignIn(host, client)
+        applySignIn(outcome)
+        return outcome
+    }
+
+    fun sessionToken(): String? = sessions.current()?.token
+
+    /** True until disconnect. A stamp checks this inside the file lock so a late save cannot undo a clear. */
+    fun receiptsKept(): Boolean = keepReceipts
+
+    /** Drops the session after a stamp the server rejected as signed-out. Saved receipts stay. */
+    fun dropSession() {
+        epoch++
+        job?.cancel()
+        seekerJob?.cancel()
+        seekerAddress = null
+        sessions.clear()
+        _ui.value = YouGradedUi(YouPhase.NeedsSignIn, "Sign in again.")
+    }
+
+    /** One seeker lookup per signed-in address. A failure shows nothing. */
+    fun loadSeekerOnce() {
+        val session = sessions.current() ?: return
+        if (seekerAddress == session.address) return
+        seekerAddress = session.address
+        _ui.update { it.copy(seekerHolder = false, seekerSkr = 0) }
+        val address = session.address
+        val token = session.token
+        seekerJob?.cancel()
+        seekerJob = viewModelScope.launch { fetchSeeker(address, token) }
+    }
+
     fun grade() {
         val session = sessions.current()
         if (session == null) {
-            sessions.clear()
-            _ui.value = YouGradedUi(YouPhase.NeedsSignIn, "Sign in again.")
+            dropSession()
             return
         }
         launch { gen ->
-            _ui.value = YouGradedUi(YouPhase.Grading(session.address, 0, 0))
+            show(YouPhase.Grading(session.address, 0, 0), following = FollowingCostUi.Idle)
             try {
                 val outcome = grader().run(session.token) { done, total ->
-                    if (still(gen)) _ui.value = YouGradedUi(YouPhase.Grading(session.address, done, total))
+                    if (still(gen)) show(YouPhase.Grading(session.address, done, total), following = FollowingCostUi.Idle)
                 }
                 if (still(gen)) {
-                    _ui.value = YouGradedUi(outcome.toPhase(session.address), followingCost = _ui.value.followingCost)
+                    show(outcome.toPhase(session.address))
                     loadFollowingCost()
                 }
             } catch (e: CancellationException) {
@@ -104,7 +139,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: ApiError) {
                 if (still(gen)) onGradeError(session.address, e)
             } catch (e: Exception) {
-                if (still(gen)) _ui.value = YouGradedUi(YouPhase.Idle(session.address), "Couldn't grade your picks.")
+                if (still(gen)) show(YouPhase.Idle(session.address), "Couldn't grade your picks.")
             }
         }
     }
@@ -113,8 +148,12 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     fun onDisconnected() {
         epoch++
         job?.cancel()
+        seekerJob?.cancel()
+        seekerAddress = null
+        keepReceipts = false
         sessions.clear()
         _ui.value = YouGradedUi()
+        viewModelScope.launch { store.clearReceipts() }
     }
 
     private fun launch(block: suspend (Int) -> Unit) {
@@ -125,23 +164,49 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun still(gen: Int) = gen == epoch
 
+    private suspend fun performSignIn(host: ComponentActivity, client: WalletClient): SignInOutcome = try {
+        SignInFlow(auth, sessions, client.signing(host)).run()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // Debug builds name the error so a failing wallet step can be diagnosed; release keeps it plain.
+        val detail = if (BuildConfig.DEBUG) " (${e.javaClass.simpleName}: ${e.message})" else ""
+        SignInOutcome.Failed("Couldn't sign in.$detail")
+    }
+
     private fun applySignIn(outcome: SignInOutcome) {
-        _ui.value = when (outcome) {
+        when (outcome) {
             is SignInOutcome.Ok -> {
+                keepReceipts = true
+                seekerAddress = null
+                _ui.value = YouGradedUi(YouPhase.Idle(outcome.session.address))
                 loadFollowingCost()
-                YouGradedUi(YouPhase.Idle(outcome.session.address))
+                loadSeekerOnce()
             }
-            is SignInOutcome.Failed -> YouGradedUi(YouPhase.SignedOut, outcome.message)
+            is SignInOutcome.Failed -> _ui.value = YouGradedUi(YouPhase.SignedOut, outcome.message)
         }
+    }
+
+    private fun show(phase: YouPhase, notice: String? = null, following: FollowingCostUi = _ui.value.followingCost) {
+        val cur = _ui.value
+        _ui.value = YouGradedUi(phase, notice, following, cur.seekerHolder, cur.seekerSkr)
+    }
+
+    private suspend fun fetchSeeker(address: String, token: String) {
+        val status = try {
+            SeekerLoader(auth).load(token)
+        } catch (e: CancellationException) {
+            if (seekerAddress == address) seekerAddress = null
+            throw e
+        }
+        if (seekerAddress != address) return
+        _ui.update { it.copy(seekerHolder = status?.seekerGenesis == true, seekerSkr = status?.skr ?: 0L) }
     }
 
     private fun onGradeError(address: String, e: ApiError) {
         when (val problem = gradeProblem(e)) {
-            GradeProblem.SignInAgain -> {
-                sessions.clear()
-                _ui.value = YouGradedUi(YouPhase.NeedsSignIn, "Sign in again.")
-            }
-            is GradeProblem.Message -> _ui.value = YouGradedUi(YouPhase.Idle(address), problem.text)
+            GradeProblem.SignInAgain -> dropSession()
+            is GradeProblem.Message -> show(YouPhase.Idle(address), problem.text)
         }
     }
 
@@ -171,10 +236,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun onFollowingCostError(e: ApiError) {
         when (gradeProblem(e)) {
-            GradeProblem.SignInAgain -> {
-                sessions.clear()
-                _ui.value = YouGradedUi(YouPhase.NeedsSignIn, "Sign in again.")
-            }
+            GradeProblem.SignInAgain -> dropSession()
             is GradeProblem.Message -> _ui.update { it.copy(followingCost = FollowingCostUi.Idle) }
         }
     }

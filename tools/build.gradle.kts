@@ -47,3 +47,14 @@ tasks.register<JavaExec>("makeBaseline") {
     description = "Writes app/src/main/assets/baseline.json from random Solana tokens graded by :core."
     toolTask("com.no_cap.tools.baseline.MakeBaselineKt", "--out", "${rootProject.projectDir}/app/src/main/assets/baseline.json")
 }
+
+tasks.register<JavaExec>("makeSnapshot") {
+    description = "Writes app/src/main/assets/sample-snapshot.json by grading sample-groups.json via the deployed server."
+    toolTask(
+        "com.no_cap.tools.snapshot.MakeSnapshotKt",
+        "--groups", "${rootProject.projectDir}/app/src/main/assets/sample-groups.json",
+        "--baseline", "${rootProject.projectDir}/app/src/main/assets/baseline.json",
+        "--out", "${rootProject.projectDir}/app/src/main/assets/sample-snapshot.json",
+        "--base-url", "https://no-cap-server.vercel.app",
+    )
+}

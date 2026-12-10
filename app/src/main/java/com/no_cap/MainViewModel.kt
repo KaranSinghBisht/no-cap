@@ -56,6 +56,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         override suspend fun signIn(host: ComponentActivity, payload: SeekerSignInPayload): SeekerSignInResult =
             seekerConnect.signIn(host, payload)
+
+        /** The wallet signs. The server adds the fee payer's signature and sends. */
+        override suspend fun signTransaction(host: ComponentActivity, transaction: ByteArray): ByteArray =
+            seekerConnect.signTransactions(host, listOf(transaction)).first()
     }
 
     init {

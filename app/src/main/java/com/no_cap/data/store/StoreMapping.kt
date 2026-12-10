@@ -173,6 +173,32 @@ private fun HorizonGrade.toFile() = HorizonFile(state.name, paper, value, dead)
 
 private fun HorizonFile.toGrade() = HorizonGrade(enumNamed(state), paper, value, dead)
 
+internal fun StoredReceipt.toFile() = ReceiptFile(
+    kind = kind,
+    groupId = groupId,
+    signature = signature,
+    cluster = cluster,
+    explorerUrl = explorerUrl,
+    memo = memo,
+    stampedAt = stampedAt.toEpochMilli(),
+    calls = calls,
+    inUsd = inUsd,
+    outUsd = outUsd,
+)
+
+internal fun ReceiptFile.toStored() = StoredReceipt(
+    kind = kind,
+    groupId = groupId,
+    signature = signature,
+    cluster = cluster,
+    explorerUrl = explorerUrl,
+    memo = memo,
+    stampedAt = Instant.ofEpochMilli(stampedAt),
+    calls = calls,
+    inUsd = inUsd,
+    outUsd = outUsd,
+)
+
 private inline fun <reified T : Enum<T>> enumNamed(name: String): T =
     try {
         enumValueOf<T>(name)

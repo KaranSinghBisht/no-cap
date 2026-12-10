@@ -33,6 +33,13 @@ class LocalStore(private val root: File) : StoreFiles {
         withFile(path) { file -> writeAtomically(file, text) }
     }
 
+    override suspend fun <T> update(path: String, serializer: KSerializer<T>, default: T, block: (T) -> T) {
+        withFile(path) { file ->
+            val current = decode(file, serializer).value ?: default
+            writeAtomically(file, StoreJson.encodeToString(serializer, block(current)))
+        }
+    }
+
     override suspend fun deleteEverything() {
         gate.exclusive {
             withContext(Dispatchers.IO) { deleteChildren() }

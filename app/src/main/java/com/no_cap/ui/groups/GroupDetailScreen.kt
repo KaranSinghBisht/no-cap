@@ -46,6 +46,8 @@ import com.no_cap.ui.common.motion.initials
 import com.no_cap.ui.common.motion.splitSample
 import com.no_cap.ui.common.shortMint
 import com.no_cap.ui.common.shownCoinName
+import com.no_cap.ui.receipt.ReceiptAction
+import com.no_cap.ui.receipt.groupDraft
 import com.no_cap.ui.telegram.coveredSince
 import com.no_cap.ui.telegram.noCallsFoundLine
 import com.no_cap.ui.telegram.ownGroupNote
@@ -65,6 +67,7 @@ fun GroupDetailScreen(
     yours: Boolean = false,
 ) {
     val note = if (yours) ownGroupNote(report) else null
+    val draft = if (note == null) groupDraft(report) else null
     val (name, _) = splitSample(report.group.title)
     LoudScreen(modifier) {
         BackBar(title = name, onBack = onBack)
@@ -74,6 +77,8 @@ fun GroupDetailScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item { Header(report, yours, note) }
+            if (draft != null) item { ReceiptAction(draft) }
+            if (note == null) item { GroupShareAction(report, detailTag(report.group.id, yours)) }
             if (note == null && report.calls.isEmpty()) {
                 item { LoudCard { Text(noCallsFoundLine(report.read), style = GroupsStyle.bodyStyle()) } }
             }
@@ -87,11 +92,17 @@ fun GroupDetailScreen(
 
 @Composable
 private fun DetailTag(groupId: Long, yours: Boolean) {
+    val tag = detailTag(groupId, yours) ?: return
+    Text(tag, style = GroupsStyle.labelStyle())
+}
+
+/** "your group", "public channel · not joined", or nothing for a sample group. */
+@Composable
+private fun detailTag(groupId: Long, yours: Boolean): String? {
     val model: GroupsViewModel = viewModel()
     val ui by model.ui.collectAsStateWithLifecycle()
     val joined = ui.rows.firstOrNull { it.group.id == groupId }?.joined ?: true
-    val tag = membershipTag(yours, joined) ?: return
-    Text(tag, style = GroupsStyle.labelStyle())
+    return membershipTag(yours, joined)
 }
 
 @Composable

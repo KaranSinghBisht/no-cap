@@ -1,6 +1,6 @@
 package com.no_cap.data.store
 
-private val DIRECTORIES = setOf("grades", "tokens", "reports", "alerts")
+private val DIRECTORIES = setOf("grades", "tokens", "reports", "alerts", "receipts")
 
 /** Relative paths under the store directory. Rejects anything that could leave that directory. */
 internal object StorePaths {
@@ -11,6 +11,8 @@ internal object StorePaths {
     fun report(groupId: Long): String = checkedStorePath("reports/$groupId.json")
 
     fun notified(): String = checkedStorePath("alerts/notified.json")
+
+    fun receipts(): String = checkedStorePath("receipts/saved.json")
 
     private fun key(raw: String): String {
         require(raw.isNotEmpty() && raw.all { it.isLetterOrDigit() }) { "Bad cache key" }

@@ -26,6 +26,22 @@ internal class MemoryFiles : StoreFiles {
         lock.withLock { files[checkedStorePath(path)] = text }
     }
 
+    override suspend fun <T> update(path: String, serializer: KSerializer<T>, default: T, block: (T) -> T) {
+        lock.withLock {
+            val key = checkedStorePath(path)
+            val current = files[key]?.let { text -> decodeOr(text, serializer, default) } ?: default
+            files[key] = StoreJson.encodeToString(serializer, block(current))
+        }
+    }
+
+    private fun <T> decodeOr(text: String, serializer: KSerializer<T>, default: T): T = try {
+        StoreJson.decodeFromString(serializer, text)
+    } catch (e: SerializationException) {
+        default
+    } catch (e: IllegalArgumentException) {
+        default
+    }
+
     override suspend fun deleteEverything() {
         lock.withLock { files.clear() }
     }
@@ -36,6 +52,10 @@ internal object NoCacheFiles : StoreFiles {
     override suspend fun <T> read(path: String, serializer: KSerializer<T>): Stored<T> = Stored(null, null)
 
     override suspend fun <T> write(path: String, value: T, serializer: KSerializer<T>) = Unit
+
+    override suspend fun <T> update(path: String, serializer: KSerializer<T>, default: T, block: (T) -> T) {
+        block(default)
+    }
 
     override suspend fun deleteEverything() = Unit
 }

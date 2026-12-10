@@ -15,6 +15,14 @@ interface WalletClient {
     fun address(): String?
     suspend fun connect(host: ComponentActivity): String?
     suspend fun signIn(host: ComponentActivity, payload: SeekerSignInPayload): SeekerSignInResult
+
+    /** Signs [transaction] and returns the signed bytes. Does not send them. */
+    suspend fun signTransaction(host: ComponentActivity, transaction: ByteArray): ByteArray
+}
+
+/** The bytes a receipt needs signed. The server adds the fee and sends. */
+fun interface ReceiptSigner {
+    suspend fun sign(transaction: ByteArray): ByteArray
 }
 
 internal fun AuthStart.toSeekerPayload() = SeekerSignInPayload(
@@ -40,6 +48,15 @@ internal fun WalletClient.signing(host: ComponentActivity): SignInWallet = objec
         // follows must wait until No Cap is resumed again.
         host.lifecycle.withResumed { }
         SignedProof(result.address, result.signedMessage, result.signature)
+    }
+}
+
+/** Signs one receipt transaction, then waits until this app is in front again before any network call. */
+internal fun WalletClient.stamping(host: ComponentActivity): ReceiptSigner = ReceiptSigner { transaction ->
+    callWallet {
+        val signed = signTransaction(host, transaction)
+        host.lifecycle.withResumed { }
+        signed
     }
 }
 

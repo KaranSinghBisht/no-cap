@@ -29,6 +29,8 @@ import com.no_cap.ui.common.VerdictStamp
 import com.no_cap.ui.common.ZigzagCard
 import com.no_cap.ui.common.motion.compareBars
 import com.no_cap.ui.groups.AttributionFooter
+import com.no_cap.ui.receipt.ReceiptAction
+import com.no_cap.ui.receipt.picksDraft
 import com.no_cap.ui.groups.GroupsStyle
 import com.no_cap.ui.theme.NoCapColors
 import com.no_cap.ui.theme.NoCapDimens
@@ -125,6 +127,7 @@ private fun GradedList(phase: YouPhase.Ready, followingCost: FollowingCostUi, on
     ) {
         item { InkButton("Grade my picks", onClick = onGrade, modifier = Modifier.fillMaxWidth()) }
         item { Summary(outcome) }
+        picksDraft(outcome.summary, outcome.rows)?.let { draft -> item { ReceiptAction(draft) } }
         items(outcome.rows.sortedByDescending { it.at }, key = { it.mint + it.at.toEpochMilli() }) { PickCard(it) }
         if (outcome.summary != null) item { AttributionFooter() }
         item { FollowingCostSection(followingCost) }

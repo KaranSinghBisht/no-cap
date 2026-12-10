@@ -12,7 +12,7 @@ private const val CONNECT_TIMEOUT_MS = 10_000
 private const val READ_TIMEOUT_MS = 30_000
 
 /** [HttpURLConnection] client for sign-in and wallet trades. [baseUrl] empty means not configured. */
-class HttpAuthApi(private val baseUrl: String) : AuthApi {
+class HttpAuthApi(private val baseUrl: String) : AuthApi, SeekerApi {
     override suspend fun start(): AuthStart =
         decode<StartResponse>(post("/v1/auth/start", "{}")).toAuthStart()
 
@@ -25,6 +25,9 @@ class HttpAuthApi(private val baseUrl: String) : AuthApi {
         val path = "/v1/wallet/trades?from=$fromSec&to=$toSec"
         return decode<TradesResponse>(get(path, token)).toTrades()
     }
+
+    override suspend fun seeker(token: String): SeekerStatus =
+        decode<SeekerResponse>(get("/v1/wallet/seeker", token)).toStatus()
 
     private inline fun <reified T> decode(body: String): T = try {
         AuthJson.decodeFromString<T>(body)

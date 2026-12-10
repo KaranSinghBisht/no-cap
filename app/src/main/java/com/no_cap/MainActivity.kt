@@ -98,6 +98,7 @@ class MainActivity : ComponentActivity() {
                                 walletModel.onDisconnected()
                             },
                             onGrade = walletModel::grade,
+                            onSession = walletModel::loadSeekerOnce,
                             modifier = body,
                         )
                         Tab.Telegram -> if (BuildConfig.DEBUG) DebugTelegramPage(body)

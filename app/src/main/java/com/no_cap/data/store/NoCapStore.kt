@@ -3,6 +3,7 @@ package com.no_cap.data.store
 import com.no_cap.core.grade.GradeResult
 import com.no_cap.data.api.ResolvedToken
 import com.no_cap.grading.GroupReport
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import java.io.File
@@ -64,6 +65,43 @@ class NoCapStore internal constructor(private val files: StoreFiles) {
         files.deleteEverything()
     }
 
+    suspend fun receipt(kind: String, groupId: Long): StoredReceipt? {
+        val path = StorePaths.receipts()
+        val file = read(path, ReceiptIndexFile.serializer()) ?: return null
+        val match = file.items.firstOrNull { it.kind == kind && it.groupId == groupId } ?: return null
+        return decode(path) { match.toStored() }
+    }
+
+    /**
+     * Replaces the receipt with the same kind and group id.
+     * [accept] runs inside the file lock. A false result leaves the stored receipts unchanged and this returns false.
+     * A disk failure also returns false, after the failure is kept in [problems].
+     */
+    suspend fun saveReceipt(receipt: StoredReceipt, accept: () -> Boolean): Boolean {
+        var wrote = false
+        return try {
+            files.update(StorePaths.receipts(), ReceiptIndexFile.serializer(), ReceiptIndexFile()) { current ->
+                if (!accept()) current else {
+                    wrote = true
+                    replaced(current, receipt)
+                }
+            }
+            wrote
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            note(StorePaths.receipts(), e)
+            false
+        } catch (e: SerializationException) {
+            note(StorePaths.receipts(), e)
+            false
+        }
+    }
+
+    suspend fun clearReceipts() {
+        write(StorePaths.receipts(), ReceiptIndexFile(), ReceiptIndexFile.serializer())
+    }
+
     /**
      * Mints notified at [now] or within the previous 48 hours.
      * A mint notified exactly 48 hours ago is still here. One second later it is dropped.
@@ -123,6 +161,11 @@ class NoCapStore internal constructor(private val files: StoreFiles) {
 
     private fun note(path: String, error: Throwable) {
         seen += StoreProblem(path, error)
+    }
+
+    private fun replaced(current: ReceiptIndexFile, receipt: StoredReceipt): ReceiptIndexFile {
+        val kept = current.items.filterNot { it.kind == receipt.kind && it.groupId == receipt.groupId }
+        return ReceiptIndexFile(kept + receipt.toFile())
     }
 
     private fun notifiedStill(atMillis: Long, now: Instant): Boolean =

@@ -117,3 +117,22 @@ internal data class NotifiedFile(val mints: List<NotifiedMintFile> = emptyList()
 
 @Serializable
 internal data class NotifiedMintFile(val mint: String, val at: Long)
+
+/** Every receipt kept on the phone. One file so a disconnect can clear them in a single write. */
+@Serializable
+internal data class ReceiptIndexFile(val items: List<ReceiptFile> = emptyList())
+
+/** One stamped result. [stampedAt] is epoch milliseconds. Picks use group id 0. */
+@Serializable
+internal data class ReceiptFile(
+    val kind: String,
+    val groupId: Long,
+    val signature: String,
+    val cluster: String,
+    val explorerUrl: String,
+    val memo: String,
+    val stampedAt: Long,
+    val calls: Int,
+    val inUsd: Long,
+    val outUsd: Long,
+)

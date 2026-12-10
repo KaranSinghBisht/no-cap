@@ -17,5 +17,8 @@ interface StoreFiles {
 
     suspend fun <T> write(path: String, value: T, serializer: KSerializer<T>)
 
+    /** Reads [path], or [default] when it is missing or unreadable, then writes [block]'s result. Holds the file lock for the whole read and write. */
+    suspend fun <T> update(path: String, serializer: KSerializer<T>, default: T, block: (T) -> T)
+
     suspend fun deleteEverything()
 }

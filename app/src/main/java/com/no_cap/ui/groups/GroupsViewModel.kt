@@ -13,6 +13,7 @@ import com.no_cap.data.baseline.BaselineParser
 import com.no_cap.data.sample.SampleSource
 import com.no_cap.data.store.LocalStore
 import com.no_cap.data.store.NoCapStore
+import com.no_cap.data.store.seedFromSnapshot
 import com.no_cap.grading.GradePhase
 import com.no_cap.grading.GradingPipeline
 import com.no_cap.grading.GroupReport
@@ -255,6 +256,7 @@ class GroupsViewModel(app: Application) : AndroidViewModel(app) {
         val baseline: Baseline = assets.open("baseline.json").use { BaselineParser.parse(it.reader().readText()) }
         sample = parsed
         pipeline = GradingPipeline(api, baseline, store)
+        store.seedFromSnapshot(assets.open("sample-snapshot.json").use { it.reader().readText() })
         val own = savedOwnRows()
         _ui.update {
             it.copy(
