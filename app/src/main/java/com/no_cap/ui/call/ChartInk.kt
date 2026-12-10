@@ -81,7 +81,7 @@ private fun DrawScope.drawNote(
     sizes: ChartSizes,
     plot: Rect,
 ): Rect {
-    val measured = measureNote(measurer, text, style, plot.width * 0.62f)
+    val measured = measureNote(measurer, text, style, plot.width * 0.92f)
     val spot = pickNoteSpot(
         anchor,
         measured.size.width.toFloat(),
@@ -100,7 +100,7 @@ private fun DrawScope.drawNote(
 
 private fun measureNote(measurer: TextMeasurer, text: String, style: TextStyle, maxWidth: Float): TextLayoutResult {
     val width = maxWidth.toInt().coerceAtLeast(1)
-    return measurer.measure(text, style, constraints = Constraints(maxWidth = width), maxLines = 2)
+    return measurer.measure(text, style, constraints = Constraints(maxWidth = width), maxLines = 1)
 }
 
 private fun labelEdge(label: Rect, target: Offset): Offset {

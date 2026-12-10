@@ -5,17 +5,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.no_cap.core.wallet.CostReport
 import com.no_cap.core.wallet.GroupCost
+import com.no_cap.ui.common.LoudCard
 import com.no_cap.ui.groups.AttributionFooter
 import com.no_cap.ui.groups.GroupsStyle
 import com.no_cap.ui.theme.NoCapColors
-import com.no_cap.ui.theme.NoCapDimens
+import com.no_cap.ui.theme.NoCapType
 
 const val FOLLOWING_COST_TITLE = "What following them cost you"
 
@@ -34,10 +34,10 @@ data class FollowingCostModel(
 @Composable
 fun FollowingCostSection(ui: FollowingCostUi, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(top = WalletStyle.gap), verticalArrangement = Arrangement.spacedBy(WalletStyle.gap)) {
-        Text(FOLLOWING_COST_TITLE, style = WalletStyle.titleStyle(), color = NoCapColors.ink)
+        Text(FOLLOWING_COST_TITLE, style = NoCapType.heading.copy(color = NoCapColors.onGround))
         when (ui) {
             FollowingCostUi.Idle -> Unit
-            FollowingCostUi.Loading -> {
+            FollowingCostUi.Loading -> LoudCard {
                 Text("Loading your trades and group calls", style = WalletStyle.bodyStyle())
                 CircularProgressIndicator(color = NoCapColors.ink)
             }
@@ -49,24 +49,28 @@ fun FollowingCostSection(ui: FollowingCostUi, modifier: Modifier = Modifier) {
 @Composable
 private fun FollowingCostBody(model: FollowingCostModel) {
     val report = model.report
-    Text("You bought after they posted in these groups.", style = WalletStyle.bodyStyle())
+    LoudCard { Text("You bought after they posted in these groups.", style = WalletStyle.bodyStyle()) }
     if (report.positions.isEmpty()) {
-        Text(NO_FOLLOWING_MATCH_MESSAGE, style = WalletStyle.bodyStyle())
+        LoudCard { Text(NO_FOLLOWING_MATCH_MESSAGE, style = WalletStyle.bodyStyle()) }
     } else {
         report.groups.forEach { group -> GroupCostCard(group, model) }
         TotalsCard(report)
     }
-    skipsLine(report)?.let { Text(it, style = WalletStyle.smallStyle()) }
-    sharedCreditLine(report)?.let { Text(it, style = WalletStyle.smallStyle()) }
+    val skips = skipsLine(report)
+    val shared = sharedCreditLine(report)
+    if (skips != null || shared != null) {
+        LoudCard {
+            skips?.let { Text(it, style = WalletStyle.smallStyle()) }
+            shared?.let { Text(it, style = WalletStyle.smallStyle()) }
+        }
+    }
     if (report.positions.isNotEmpty()) AttributionFooter()
-    HorizontalDivider(thickness = NoCapDimens.rowRule, color = NoCapColors.ink)
 }
 
 @Composable
 private fun GroupCostCard(group: GroupCost, model: FollowingCostModel) {
     val title = model.groupTitles[group.groupId] ?: "Group ${group.groupId}"
-    Column(Modifier.fillMaxWidth().padding(vertical = WalletStyle.gap), verticalArrangement = Arrangement.spacedBy(GroupsStyle.tight)) {
-        Text(GroupsStyle.STUDENT, style = GroupsStyle.labelStyle())
+    LoudCard {
         Text(title, style = WalletStyle.nameStyle())
         Text("${group.positions} positions", style = WalletStyle.smallStyle())
         Text("Bought ${GroupsStyle.dollars(group.bought)}", style = WalletStyle.bodyStyle())
@@ -78,7 +82,7 @@ private fun GroupCostCard(group: GroupCost, model: FollowingCostModel) {
 
 @Composable
 private fun TotalsCard(report: CostReport) {
-    Column(Modifier.fillMaxWidth().padding(vertical = WalletStyle.gap), verticalArrangement = Arrangement.spacedBy(GroupsStyle.tight)) {
+    LoudCard {
         Text("All groups", style = WalletStyle.nameStyle())
         Text("${report.totals.positions} positions", style = WalletStyle.smallStyle())
         Text("Bought ${GroupsStyle.dollars(report.totals.bought)}", style = WalletStyle.bodyStyle())

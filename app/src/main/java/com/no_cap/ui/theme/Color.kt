@@ -4,67 +4,80 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import com.no_cap.core.verdict.Verdict
 
-/** Report-card palette. Text reds, greens and oranges are darkened so small type clears 4.5:1 on paper. */
+/** E2 "Loud". Light only: Cap Blue ground, white cards, ink borders. */
 object NoCapColors {
-    val paper = Color(0xFFF5EBD0)
-    val desk = Color(0xFFE2D3AA)
-    val ink = Color(0xFF1F2A44)
-    val inkSoft = Color(0xFF56607A)
-    val red = Color(0xFFD7263D)
-    val redInk = Color(0xFFCC243A)
-    val green = Color(0xFF1A8A4A)
-    val greenInk = Color(0xFF177941)
-    val orange = Color(0xFFD96F00)
-    val orangeInk = Color(0xFFA55400)
-    val rule = Color(0xFF9DB4CC)
-    val ruleFaint = Color(0x669DB4CC)
-    val sticky = Color(0xFFFFE680)
-    val stickyInk = Color(0xFF3A3520)
-    val tape = Color(0xAAFFFFFF)
+    val ground = Color(0xFF2B45FF)
+    val surface = Color(0xFFFFFFFF)
+    val surface2 = Color(0xFFF2F0E8)
+    val ink = Color(0xFF0D0D12)
+    val text2 = Color(0xFF33333F)
+    val text3 = Color(0xFF55555F)
+    val onGround = Color(0xFFFFFFFF)
+    val highlight = Color(0xFFFFE14D)
+    val loss = Color(0xFFC8301F)
+    val lossBg = Color(0xFFFFE3DF)
+    val gain = Color(0xFF066B43)
+    val gainBg = Color(0xFFC9F5DD)
+    val capFill = Color(0xFFFF5A47)
+    val midFill = Color(0xFFFFB020)
+    val noCapFill = Color(0xFF2BD67B)
+    val fewFill = Color(0xFFD9DBE3)
+    val grid = Color(0xFFC9C9D4)
+    val chartArea = Color(0x1F2B45FF)
+    val accentSoft = Color(0xFFDDE3FF)
+    val seam = Color(0x8C0D0D12)
 
-    fun verdictInk(verdict: Verdict): Color = when (verdict) {
-        Verdict.NO_CAP -> greenInk
-        Verdict.MID -> orangeInk
-        Verdict.CAP -> redInk
-        Verdict.TOO_FEW -> inkSoft
+    val paper = surface
+    val desk = surface2
+    val inkSoft = text3
+    val red = loss
+    val redInk = loss
+    val green = gain
+    val greenInk = gain
+    val rule = grid
+    val ruleFaint = grid
+
+    fun verdictFill(verdict: Verdict): Color = when (verdict) {
+        Verdict.CAP -> capFill
+        Verdict.MID -> midFill
+        Verdict.NO_CAP -> noCapFill
+        Verdict.TOO_FEW -> fewFill
     }
+
+    /** Ink on every sticker. The old grade ink was a notebook color. */
+    fun verdictInk(verdict: Verdict): Color = ink
 }
 
-val paperScheme = lightColorScheme(
-    primary = NoCapColors.ink,
-    onPrimary = NoCapColors.paper,
-    primaryContainer = NoCapColors.ink,
-    onPrimaryContainer = NoCapColors.paper,
-    inversePrimary = NoCapColors.paper,
-    secondary = NoCapColors.inkSoft,
-    onSecondary = NoCapColors.paper,
-    secondaryContainer = NoCapColors.desk,
+val loudScheme = lightColorScheme(
+    primary = NoCapColors.ground,
+    onPrimary = NoCapColors.onGround,
+    primaryContainer = NoCapColors.highlight,
+    onPrimaryContainer = NoCapColors.ink,
+    secondary = NoCapColors.ink,
+    onSecondary = NoCapColors.surface,
+    secondaryContainer = NoCapColors.surface2,
     onSecondaryContainer = NoCapColors.ink,
-    tertiary = NoCapColors.greenInk,
-    onTertiary = NoCapColors.paper,
-    tertiaryContainer = NoCapColors.desk,
-    onTertiaryContainer = NoCapColors.ink,
-    background = NoCapColors.desk,
-    onBackground = NoCapColors.ink,
-    surface = NoCapColors.paper,
+    tertiary = NoCapColors.gain,
+    onTertiary = NoCapColors.surface,
+    background = NoCapColors.ground,
+    onBackground = NoCapColors.onGround,
+    surface = NoCapColors.surface,
     onSurface = NoCapColors.ink,
-    surfaceVariant = NoCapColors.desk,
-    onSurfaceVariant = NoCapColors.inkSoft,
-    surfaceTint = NoCapColors.ink,
-    inverseSurface = NoCapColors.ink,
-    inverseOnSurface = NoCapColors.paper,
-    error = NoCapColors.redInk,
-    onError = NoCapColors.paper,
-    errorContainer = Color(0xFFF3D0D4),
-    onErrorContainer = NoCapColors.redInk,
+    surfaceVariant = NoCapColors.surface2,
+    onSurfaceVariant = NoCapColors.text2,
+    surfaceTint = NoCapColors.ground,
+    error = NoCapColors.loss,
+    onError = NoCapColors.surface,
+    errorContainer = NoCapColors.lossBg,
+    onErrorContainer = NoCapColors.loss,
     outline = NoCapColors.ink,
-    outlineVariant = NoCapColors.rule,
-    scrim = Color(0x99000000),
-    surfaceBright = NoCapColors.paper,
-    surfaceDim = NoCapColors.desk,
-    surfaceContainerLowest = NoCapColors.paper,
-    surfaceContainerLow = NoCapColors.paper,
-    surfaceContainer = NoCapColors.paper,
-    surfaceContainerHigh = NoCapColors.desk,
-    surfaceContainerHighest = NoCapColors.desk,
+    outlineVariant = NoCapColors.grid,
+    scrim = Color(0x940D0D12),
+    surfaceBright = NoCapColors.surface,
+    surfaceDim = NoCapColors.surface2,
+    surfaceContainerLowest = NoCapColors.surface,
+    surfaceContainerLow = NoCapColors.surface,
+    surfaceContainer = NoCapColors.surface,
+    surfaceContainerHigh = NoCapColors.surface2,
+    surfaceContainerHighest = NoCapColors.surface2,
 )

@@ -40,10 +40,10 @@ object GroupsStyle {
     }
 
     fun gradeMark(verdict: Verdict): GradeMark = when (verdict) {
-        Verdict.NO_CAP -> GradeMark("A", "NO CAP", "Grade A, no cap")
-        Verdict.MID -> GradeMark("C−", "MID", "Grade C minus, mid")
-        Verdict.CAP -> GradeMark("F", "CAP", "Grade F, cap")
-        Verdict.TOO_FEW -> GradeMark("Inc.", "TOO FEW", "Grade Inc., too few")
+        Verdict.NO_CAP -> GradeMark("NO CAP", "NO CAP", "Verdict: no cap")
+        Verdict.MID -> GradeMark("MID", "MID", "Verdict: mid")
+        Verdict.CAP -> GradeMark("CAP", "CAP", "Verdict: cap")
+        Verdict.TOO_FEW -> GradeMark("TOO FEW", "TOO FEW", "Verdict: too few")
     }
 
     private val timeFormat = DateTimeFormatter.ofPattern("MMM d, HH:mm", Locale.getDefault()).withZone(ZoneId.systemDefault())

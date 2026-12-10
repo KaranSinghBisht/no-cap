@@ -11,13 +11,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 
 @Composable
-fun PriceChart(layout: ChartLayout, modifier: Modifier = Modifier) {
+fun PriceChart(layout: ChartLayout, modifier: Modifier = Modifier, reveal: Float = 1f) {
     val measurer = rememberTextMeasurer()
     val colors = CallStyle.chartColors()
     val sizes = CallStyle.sizes
@@ -28,15 +29,38 @@ fun PriceChart(layout: ChartLayout, modifier: Modifier = Modifier) {
         if (plot.width <= 1f || plot.height <= 1f) return@Canvas
         drawGrid(layout, plot, colors, sizes)
         drawPriceLabels(layout.priceTicks, plot, colors.label, labels, measurer, sizes.labelGap.toPx())
-        drawSeries(layout.points, plot, colors.line, sizes.line.toPx())
+        val shown = reveal.coerceIn(0f, 1f)
+        clipRect(right = plot.left + plot.width * shown) {
+            drawArea(layout.points, plot, colors.area)
+            drawSeries(layout.points, plot, colors.line, sizes.line.toPx())
+        }
         drawInkMarks(layout, plot, colors, sizes, measurer, hand)
         drawTimeAxis(layout.timeTicks, plot, colors.label, labels, measurer, sizes.labelGap.toPx())
     }
 }
 
+private fun DrawScope.drawArea(points: List<FractionPoint>, plot: Rect, color: Color) {
+    if (points.size < 2) return
+    val path = Path()
+    points.forEachIndexed { index, point ->
+        val x = plot.pxX(point.x)
+        val y = plot.pxY(point.y)
+        if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    path.lineTo(plot.pxX(points.last().x), plot.bottom)
+    path.lineTo(plot.pxX(points.first().x), plot.bottom)
+    path.close()
+    drawPath(path, color)
+}
+
 internal fun DrawScope.plotArea(sizes: ChartSizes): Rect {
     val inset = sizes.inset.toPx()
-    return Rect(inset + sizes.yAxis.toPx(), inset, size.width - inset, size.height - inset - sizes.xAxis.toPx())
+    return Rect(
+        inset + sizes.yAxis.toPx(),
+        inset + sizes.noteLane.toPx(),
+        size.width - inset,
+        size.height - inset - sizes.xAxis.toPx(),
+    )
 }
 
 internal fun Rect.pxX(fraction: Double): Float = left + width * fraction.toFloat()

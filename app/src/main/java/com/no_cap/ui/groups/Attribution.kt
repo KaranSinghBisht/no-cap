@@ -19,8 +19,9 @@ import com.no_cap.ui.theme.NoCapDimens
 
 /** On every screen with prices: CoinGecko's credit, as its attribution guide words it, and ours on the verdicts. */
 @Composable
-fun AttributionFooter(modifier: Modifier = Modifier) {
+fun AttributionFooter(modifier: Modifier = Modifier, onDark: Boolean = true) {
     val uri = LocalUriHandler.current
+    val color = if (onDark) NoCapColors.onGround else NoCapColors.text3
     Column(
         modifier.fillMaxWidth().padding(vertical = GroupsStyle.tight),
         verticalArrangement = Arrangement.spacedBy(GroupsStyle.tight),
@@ -29,14 +30,14 @@ fun AttributionFooter(modifier: Modifier = Modifier) {
         Text(
             "Data provided by CoinGecko",
             style = GroupsStyle.creditStyle().copy(textDecoration = TextDecoration.Underline),
-            color = NoCapColors.inkSoft,
+            color = color,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .defaultMinSize(minHeight = NoCapDimens.touch)
                 .wrapContentHeight(Alignment.CenterVertically)
                 .clickable { uri.openUri("https://www.coingecko.com") },
         )
-        Text("On-chain data provided by GeckoTerminal", style = GroupsStyle.creditStyle(), color = NoCapColors.inkSoft, textAlign = TextAlign.Center)
-        Text("Verdict by No Cap", style = GroupsStyle.creditStyle(), color = NoCapColors.inkSoft, textAlign = TextAlign.Center)
+        Text("On-chain data provided by GeckoTerminal", style = GroupsStyle.creditStyle(), color = color, textAlign = TextAlign.Center)
+        Text("Verdict by No Cap", style = GroupsStyle.creditStyle(), color = color, textAlign = TextAlign.Center)
     }
 }

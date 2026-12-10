@@ -3,21 +3,23 @@ package com.no_cap.ui.theme
 import androidx.compose.ui.unit.dp
 
 object NoCapDimens {
-    val sheetOuter = 10.dp
-    val sheetPad = 14.dp
-    val frameGap = 3.dp
-    val frameOuter = 1.dp
-    val frameInner = 2.dp
-    val ruleGap = 24.dp
-    val ruleStroke = 1.dp
-    val button = 52.dp
+    val screenPad = 16.dp
+    val cardRadius = 16.dp
+    val rowRadius = 14.dp
+    val innerRadius = 10.dp
+    val chipRadius = 7.dp
+    val buttonRadius = 12.dp
+    val stampRadius = 8.dp
+    val border = 3.dp
+    val borderIn = 2.dp
+    val shadow = 5.dp
+    val shadowSmall = 4.dp
     val touch = 48.dp
-    val corner = 4.dp
-    val stroke = 2.dp
-    val grade = 80.dp
-    val gradeStroke = 3.5.dp
-    val rowRule = 1.5.dp
-    val noteTilt = -1.2f
-    val gradeTilt = -7f
-    val handTilt = -0.8f
+    val button = 48.dp
+    val bar = 56.dp
+    val nav = 64.dp
+    val toothW = 18.dp
+    val toothH = 11.dp
+    val gap = 8.dp
+    val tight = 4.dp
 }

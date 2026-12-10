@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,8 +16,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.no_cap.ui.common.BackBar
 import com.no_cap.ui.common.InkButton
-import com.no_cap.ui.common.PaperSheet
+import com.no_cap.ui.common.LoudCard
+import com.no_cap.ui.common.LoudScreen
 import com.no_cap.ui.groups.GroupsStyle
 import com.no_cap.ui.theme.NoCapColors
 
@@ -29,10 +34,13 @@ fun TelegramLoginScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    PaperSheet(modifier) {
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(GroupsStyle.gap)) {
-            InkButton("‹ Back", onClick = onBack, filled = false)
-            LoginBody(screen, error, onPhone, onCode, onPassword)
+    LoudScreen(modifier) {
+        BackBar(onBack = onBack)
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(GroupsStyle.gap),
+        ) {
+            LoudCard { LoginBody(screen, error, onPhone, onCode, onPassword) }
         }
     }
 }
@@ -99,7 +107,7 @@ private fun SecretStep(
         button,
         onClick = { submit(value, onSubmit) { value = "" } },
         enabled = value.isNotBlank(),
-        modifier = Modifier.padding(top = GroupsStyle.gap),
+        modifier = Modifier.padding(top = GroupsStyle.gap).fillMaxWidth(),
     )
 }
 

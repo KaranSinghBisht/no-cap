@@ -24,6 +24,7 @@ import com.no_cap.ui.telegram.PickedIds
 import com.no_cap.ui.telegram.TelegramClient
 import com.no_cap.ui.telegram.TelegramPage
 import com.no_cap.ui.telegram.TelegramUi
+import com.no_cap.ui.common.motion.MotionMath
 import com.no_cap.ui.telegram.failureText
 import com.no_cap.ui.telegram.gradePicked
 import com.no_cap.ui.telegram.telegramUseTestDc
@@ -62,6 +63,7 @@ data class GroupsUi(
     val alertsOn: Boolean = false,
     val alertsRefused: Boolean = false,
     val telegram: TelegramUi = TelegramUi(),
+    val live: LiveFeed = LiveFeed.Off,
 )
 
 class GroupsViewModel(app: Application) : AndroidViewModel(app) {
@@ -84,6 +86,7 @@ class GroupsViewModel(app: Application) : AndroidViewModel(app) {
     private var drain: Job? = null
     private var sawReady = false
     private var ownEpoch = 0
+    private var liveAtMs = 0L
 
     init {
         if (_ui.value.alertsOn) AlertSchedule.enable(app)
@@ -368,28 +371,15 @@ class GroupsViewModel(app: Application) : AndroidViewModel(app) {
     private fun setStatus(id: Long, status: RowStatus) = _ui.update { ui ->
         ui.copy(rows = ui.rows.map { if (it.group.id == id) it.copy(status = status) else it })
     }
-}
 
-private val SAMPLE_ORDER = listOf("Early Birds", "Pump Chasers", "Volume Watch")
-
-/** Sample mode keeps a fixed order. Early Birds, the pump.fun group, stays first. */
-fun List<GroupRow>.sampleOrder(): List<GroupRow> = sortedBy { row ->
-    val index = SAMPLE_ORDER.indexOfFirst { row.group.title.startsWith(it) }
-    if (index < 0) SAMPLE_ORDER.size else index
-}
-
-/** Picked groups stay in pick order, above the sample groups. */
-fun List<GroupRow>.ranked(): List<GroupRow> {
-    val (own, samples) = partition { it.yours }
-    return own + samples.sampleOrder()
-}
-
-/** Keeps a group's grade while its title is refreshed from Telegram. Samples stay put. */
-fun mergeOwnRows(rows: List<GroupRow>, chosen: List<GroupInfo>): List<GroupRow> {
-    val previous = rows.filter { it.yours }.associateBy { it.group.id }
-    val own = chosen.map { group ->
-        val old = previous[group.id]
-        if (old == null) GroupRow(group, null, RowStatus.Waiting, yours = true) else old.copy(group = group)
+    /** At most once every five minutes. A failure hides the ticker; it does not invent a call. */
+    fun refreshLive() {
+        val now = System.currentTimeMillis()
+        if (now - liveAtMs < MotionMath.LIVE_REFRESH_MS) return
+        liveAtMs = now
+        viewModelScope.launch {
+            val feed = fetchLiveFeed(api)
+            _ui.update { it.copy(live = feed) }
+        }
     }
-    return own + rows.filter { !it.yours }
 }

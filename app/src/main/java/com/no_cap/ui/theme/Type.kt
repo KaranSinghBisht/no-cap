@@ -4,142 +4,137 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.no_cap.R
 
-private fun variable(resId: Int, weight: FontWeight, style: FontStyle = FontStyle.Normal) = Font(
-    resId = resId,
-    weight = weight,
-    style = style,
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
+private fun archivo(weight: Int, width: Float) = Font(
+    resId = R.font.archivo,
+    weight = FontWeight(weight),
+    variationSettings = FontVariation.Settings(
+        FontVariation.weight(weight),
+        FontVariation.width(width),
+    ),
 )
 
-val Baskerville = FontFamily(
-    variable(R.font.libre_baskerville, FontWeight.Normal),
-    variable(R.font.libre_baskerville, FontWeight.Bold),
-    variable(R.font.libre_baskerville_italic, FontWeight.Normal, FontStyle.Italic),
-    variable(R.font.libre_baskerville_italic, FontWeight.Bold, FontStyle.Italic),
+private fun chivo(weight: Int) = Font(
+    resId = R.font.chivo_mono,
+    weight = FontWeight(weight),
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
 )
 
-val Marker = FontFamily(Font(R.font.permanent_marker, FontWeight.Normal))
+/** Body width. Headings use [ArchivoCondensed] (wdth 62). */
+val Archivo = FontFamily((500..900 step 100).map { archivo(it, 100f) })
 
-val Handwriting = FontFamily(
-    variable(R.font.caveat, FontWeight.Normal),
-    variable(R.font.caveat, FontWeight.Bold),
-)
+val ArchivoCondensed = FontFamily(listOf(700, 800, 900).map { archivo(it, 62f) })
 
-/** Sizes from the report-card sheet. Handwriting stays at 16sp or larger. */
+val ArchivoNav = FontFamily(archivo(800, 75f))
+
+val ChivoMono = FontFamily(listOf(500, 600, 700, 800).map { chivo(it) })
+
+/** Sizes from the E2 sheet. Headings are extra-condensed caps. Numbers are mono. */
 object NoCapType {
     val masthead = TextStyle(
-        fontFamily = Baskerville,
-        fontWeight = FontWeight.Bold,
-        fontSize = 21.sp,
-        lineHeight = 26.sp,
-        letterSpacing = 4.6.sp,
-        color = NoCapColors.ink,
+        fontFamily = ArchivoCondensed,
+        fontWeight = FontWeight.Black,
+        fontSize = 38.sp,
+        lineHeight = 38.sp,
+        letterSpacing = 0.005.em,
+        color = NoCapColors.onGround,
     )
-    val subtitle = TextStyle(
-        fontFamily = Baskerville,
-        fontWeight = FontWeight.Normal,
-        fontStyle = FontStyle.Italic,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        color = NoCapColors.inkSoft,
-    )
-    val callTitle = TextStyle(
-        fontFamily = Baskerville,
-        fontWeight = FontWeight.Bold,
-        fontSize = 25.sp,
-        lineHeight = 30.sp,
-        color = NoCapColors.ink,
-    )
+    val screenTitle = masthead.copy(fontSize = 28.sp, lineHeight = 28.sp)
     val heading = TextStyle(
-        fontFamily = Baskerville,
-        fontWeight = FontWeight.Bold,
-        fontSize = 18.sp,
-        lineHeight = 24.sp,
+        fontFamily = ArchivoCondensed,
+        fontWeight = FontWeight.Black,
+        fontSize = 27.sp,
+        lineHeight = 28.sp,
+        letterSpacing = 0.005.em,
         color = NoCapColors.ink,
     )
+    val symbol = heading.copy(fontSize = 44.sp, lineHeight = 44.sp, color = NoCapColors.onGround)
+    val nav = TextStyle(
+        fontFamily = ArchivoNav,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 15.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.05.em,
+        color = NoCapColors.text3,
+    )
+    val stamp = TextStyle(
+        fontFamily = ArchivoCondensed,
+        fontWeight = FontWeight.Black,
+        fontSize = 21.sp,
+        lineHeight = 21.sp,
+        letterSpacing = 0.04.em,
+        color = NoCapColors.ink,
+    )
+    val stampLarge = stamp.copy(fontSize = 27.sp, lineHeight = 27.sp)
     val name = TextStyle(
-        fontFamily = Baskerville,
-        fontWeight = FontWeight.Bold,
-        fontSize = 14.sp,
-        lineHeight = 18.sp,
+        fontFamily = Archivo,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 16.sp,
+        lineHeight = 20.sp,
         color = NoCapColors.ink,
     )
     val body = TextStyle(
-        fontFamily = Baskerville,
-        fontWeight = FontWeight.Normal,
+        fontFamily = Archivo,
+        fontWeight = FontWeight.Medium,
         fontSize = 13.sp,
         lineHeight = 18.sp,
         color = NoCapColors.ink,
     )
-    val bodyLarge = TextStyle(
-        fontFamily = Baskerville,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
+    val bodyLarge = body.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+    val small = body.copy(fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = NoCapColors.text2)
+    val credit = small.copy(fontSize = 11.5.sp, lineHeight = 16.sp, color = NoCapColors.onGround)
+    val eyebrow = TextStyle(
+        fontFamily = ChivoMono,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 10.5.sp,
+        lineHeight = 14.sp,
+        letterSpacing = 0.07.em,
+        color = NoCapColors.text3,
+    )
+    val hero = TextStyle(
+        fontFamily = ChivoMono,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 30.sp,
+        lineHeight = 32.sp,
+        letterSpacing = (-0.05).em,
         color = NoCapColors.ink,
     )
-    val small = TextStyle(
-        fontFamily = Baskerville,
-        fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
+    val heroFrom = hero.copy(fontSize = 19.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = NoCapColors.text3)
+    val chip = TextStyle(
+        fontFamily = ChivoMono,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 13.sp,
         lineHeight = 16.sp,
-        color = NoCapColors.inkSoft,
-    )
-    val credit = small.copy(fontStyle = FontStyle.Italic)
-    val label = TextStyle(
-        fontFamily = Baskerville,
-        fontWeight = FontWeight.Normal,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 1.3.sp,
-        color = NoCapColors.inkSoft,
+        letterSpacing = (-0.02).em,
     )
     val button = TextStyle(
-        fontFamily = Baskerville,
-        fontWeight = FontWeight.Bold,
-        fontSize = 13.sp,
-        lineHeight = 16.sp,
+        fontFamily = ArchivoCondensed,
+        fontWeight = FontWeight.Black,
+        fontSize = 16.sp,
+        lineHeight = 18.sp,
+        letterSpacing = 0.04.em,
+        color = NoCapColors.ink,
     )
-    val italic = body.copy(fontStyle = FontStyle.Italic)
-    val hand = TextStyle(
-        fontFamily = Handwriting,
-        fontWeight = FontWeight.Bold,
-        fontSize = 17.sp,
-        lineHeight = 22.sp,
-        color = NoCapColors.redInk,
-    )
-    val handLarge = hand.copy(fontSize = 18.sp, lineHeight = 22.sp)
-    val note = hand.copy(fontSize = 16.sp, lineHeight = 20.sp)
-    val grade = TextStyle(
-        fontFamily = Marker,
-        fontWeight = FontWeight.Normal,
-        fontSize = 32.sp,
-        lineHeight = 34.sp,
-    )
-    val gradeSmall = grade.copy(fontSize = 22.sp, lineHeight = 24.sp)
-    val gradeWord = TextStyle(
-        fontFamily = Marker,
-        fontWeight = FontWeight.Normal,
-        fontSize = 13.sp,
-        lineHeight = 15.sp,
-    )
+    val label = eyebrow
+    val subtitle = small
+    val callTitle = symbol
+    val italic = body
 }
 
 val Typography = Typography(
     displaySmall = NoCapType.masthead,
-    headlineSmall = NoCapType.callTitle,
+    headlineSmall = NoCapType.symbol,
     titleLarge = NoCapType.heading,
     titleMedium = NoCapType.name,
     bodyLarge = NoCapType.bodyLarge,
     bodyMedium = NoCapType.body,
     bodySmall = NoCapType.small,
     labelLarge = NoCapType.button,
-    labelMedium = NoCapType.label,
-    labelSmall = NoCapType.label,
+    labelMedium = NoCapType.eyebrow,
+    labelSmall = NoCapType.eyebrow,
 )

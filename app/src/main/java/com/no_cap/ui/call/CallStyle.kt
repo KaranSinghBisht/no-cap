@@ -30,6 +30,7 @@ data class ChartSizes(
     val xAxis: Dp,
     val inset: Dp,
     val labelGap: Dp,
+    val noteLane: Dp,
 )
 
 data class ChartColors(
@@ -40,6 +41,7 @@ data class ChartColors(
     val peak: Color,
     val grid: Color,
     val label: Color,
+    val area: Color,
 )
 
 /** Colours, sizes, and type for the call page. The screen reads this and nothing else visual. */
@@ -56,7 +58,7 @@ object CallStyle {
     const val POST_NOTE = "the post (you in, 1 min later)"
 
     val sizes = ChartSizes(
-        height = 236.dp,
+        height = 268.dp,
         line = 2.4.dp,
         frame = 1.dp,
         dashOn = 6.dp,
@@ -70,6 +72,7 @@ object CallStyle {
         xAxis = 22.dp,
         inset = 6.dp,
         labelGap = 4.dp,
+        noteLane = 32.dp,
     )
 
     private val postFormat = DateTimeFormatter.ofPattern("EEE MMM d, h:mm a", Locale.US)
@@ -83,8 +86,8 @@ object CallStyle {
     @Composable fun smallStyle(): TextStyle = NoCapType.small
     @Composable fun labelStyle(): TextStyle = NoCapType.label
     @Composable fun buttonStyle(): TextStyle = NoCapType.button
-    @Composable fun noteStyle(): TextStyle = NoCapType.note
-    @Composable fun handStyle(): TextStyle = NoCapType.handLarge
+    @Composable fun noteStyle(): TextStyle = NoCapType.eyebrow
+    @Composable fun handStyle(): TextStyle = NoCapType.small
 
     @Composable fun textColor(): Color = NoCapColors.ink
     @Composable fun mutedColor(): Color = NoCapColors.inkSoft
@@ -104,12 +107,13 @@ object CallStyle {
 
     @Composable
     fun chartColors(): ChartColors = ChartColors(
-        line = NoCapColors.ink,
-        post = NoCapColors.redInk,
-        entry = NoCapColors.redInk,
-        horizon = NoCapColors.inkSoft,
-        peak = NoCapColors.greenInk,
-        grid = NoCapColors.rule,
-        label = NoCapColors.inkSoft,
+        line = NoCapColors.ground,
+        post = NoCapColors.loss,
+        entry = NoCapColors.loss,
+        horizon = NoCapColors.text3,
+        peak = NoCapColors.gain,
+        grid = NoCapColors.grid,
+        label = NoCapColors.text3,
+        area = NoCapColors.chartArea,
     )
 }

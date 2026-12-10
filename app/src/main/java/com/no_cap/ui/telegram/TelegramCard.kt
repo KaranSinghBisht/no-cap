@@ -1,17 +1,15 @@
 package com.no_cap.ui.telegram
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.no_cap.ui.common.InkButton
+import com.no_cap.ui.common.LoudCard
 import com.no_cap.ui.groups.GroupsStyle
-import com.no_cap.ui.theme.NoCapColors
 import com.no_cap.ui.theme.NoCapDimens
 
 /** The connect card under the sample groups, or the account row once Telegram is signed in. */
@@ -29,25 +27,22 @@ fun TelegramSlot(
 
 @Composable
 private fun ConnectCard(onConnect: () -> Unit, modifier: Modifier) {
-    Text(
-        CONNECT_CARD,
-        style = GroupsStyle.bodyStyle(),
-        modifier = modifier
-            .fillMaxWidth()
-            .border(NoCapDimens.stroke, NoCapColors.ink)
-            .clickable(onClick = onConnect)
-            .padding(GroupsStyle.padding),
-    )
+    LoudCard(modifier = modifier.clickable(onClick = onConnect)) {
+        Text(
+            CONNECT_CARD,
+            style = GroupsStyle.bodyStyle(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = NoCapDimens.touch),
+        )
+    }
 }
 
 @Composable
 private fun AccountRow(firstName: String, onDisconnect: () -> Unit, onPickGroups: () -> Unit, modifier: Modifier) {
-    Column(
-        modifier.fillMaxWidth().padding(vertical = GroupsStyle.gap),
-        verticalArrangement = Arrangement.spacedBy(GroupsStyle.tight),
-    ) {
+    LoudCard(modifier) {
         Text(connectedLine(firstName), style = GroupsStyle.bodyStyle())
-        InkButton("Change groups", onClick = onPickGroups, filled = false)
-        InkButton("Disconnect", onClick = onDisconnect, filled = false)
+        Column {
+            InkButton("Change groups", onClick = onPickGroups, filled = false, modifier = Modifier.fillMaxWidth())
+            InkButton("Disconnect", onClick = onDisconnect, filled = false, modifier = Modifier.fillMaxWidth())
+        }
     }
 }

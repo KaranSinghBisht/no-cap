@@ -1,8 +1,8 @@
 package com.no_cap.ui.telegram
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import com.no_cap.ui.common.loudPlate
 import com.no_cap.ui.groups.GroupsStyle
 import com.no_cap.ui.theme.NoCapColors
 import com.no_cap.ui.theme.NoCapDimens
@@ -45,7 +46,8 @@ fun InkField(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = GroupsStyle.tight)
-                .border(NoCapDimens.stroke, NoCapColors.ink)
+                .heightIn(min = NoCapDimens.touch)
+                .loudPlate(radius = NoCapDimens.innerRadius, shadow = NoCapDimens.shadowSmall)
                 .padding(GroupsStyle.padding),
             decorationBox = { inner ->
                 Box {

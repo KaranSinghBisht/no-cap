@@ -21,10 +21,10 @@ class GroupsStyleTest {
     }
 
     @Test fun gradesMatchTheReportCard() {
-        assertEquals(GradeMark("A", "NO CAP", "Grade A, no cap"), GroupsStyle.gradeMark(Verdict.NO_CAP))
-        assertEquals(GradeMark("C−", "MID", "Grade C minus, mid"), GroupsStyle.gradeMark(Verdict.MID))
-        assertEquals(GradeMark("F", "CAP", "Grade F, cap"), GroupsStyle.gradeMark(Verdict.CAP))
-        assertEquals(GradeMark("Inc.", "TOO FEW", "Grade Inc., too few"), GroupsStyle.gradeMark(Verdict.TOO_FEW))
+        assertEquals(GradeMark("NO CAP", "NO CAP", "Verdict: no cap"), GroupsStyle.gradeMark(Verdict.NO_CAP))
+        assertEquals(GradeMark("MID", "MID", "Verdict: mid"), GroupsStyle.gradeMark(Verdict.MID))
+        assertEquals(GradeMark("CAP", "CAP", "Verdict: cap"), GroupsStyle.gradeMark(Verdict.CAP))
+        assertEquals(GradeMark("TOO FEW", "TOO FEW", "Verdict: too few"), GroupsStyle.gradeMark(Verdict.TOO_FEW))
         assertEquals("Dec 2026", GroupsStyle.reportMonth(LocalDate.of(2026, 12, 10)))
     }
 

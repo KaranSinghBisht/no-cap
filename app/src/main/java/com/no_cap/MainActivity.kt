@@ -7,14 +7,18 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -43,9 +47,12 @@ import com.no_cap.ui.telegram.TelegramLoginScreen
 import com.no_cap.ui.telegram.TelegramPage
 import com.no_cap.ui.telegram.TelegramPickScreen
 import com.no_cap.ui.telegram.TelegramUi
+import com.no_cap.ui.common.GroupsNavIcon
+import com.no_cap.ui.common.LoudTab
+import com.no_cap.ui.common.WalletNavIcon
 import com.no_cap.ui.theme.NoCapColors
+import com.no_cap.ui.theme.NoCapDimens
 import com.no_cap.ui.theme.NoCapTheme
-import com.no_cap.ui.theme.NoCapType
 import com.no_cap.ui.wallet.WalletTab
 import com.no_cap.ui.wallet.WalletViewModel
 import com.solanamobile.seekerconnect.compose.SeekerConnectDialogs
@@ -55,10 +62,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val paper = NoCapColors.paper.toArgb()
+        val white = NoCapColors.surface.toArgb()
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(paper, paper),
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(white, white),
         )
         openedAlert.value = AlertIntent.read(intent)
 
@@ -76,7 +83,7 @@ class MainActivity : ComponentActivity() {
                 val shown = if (!BuildConfig.DEBUG && tab == Tab.Telegram) Tab.Groups else tab
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
-                    containerColor = NoCapColors.desk,
+                    containerColor = NoCapColors.ground,
                     contentColor = NoCapColors.ink,
                     bottomBar = { TabBar(shown) { tab = it } },
                 ) { innerPadding ->
@@ -118,27 +125,22 @@ private enum class Tab { Groups, Wallet, Telegram }
 
 @Composable
 private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
-    NavigationBar(containerColor = NoCapColors.paper, contentColor = NoCapColors.ink) {
-        TabItem(selected, Tab.Groups, "Groups", onSelect)
-        TabItem(selected, Tab.Wallet, "Wallet", onSelect)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(NoCapColors.surface)
+            .drawBehind {
+                val y = 1.5.dp.toPx()
+                drawLine(NoCapColors.ink, Offset(0f, y), Offset(size.width, y), 3.dp.toPx())
+            }
+            .navigationBarsPadding()
+            .height(NoCapDimens.nav),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LoudTab("Groups", selected == Tab.Groups, { onSelect(Tab.Groups) }, { GroupsNavIcon(it) }, Modifier.weight(1f))
+        LoudTab("Wallet", selected == Tab.Wallet, { onSelect(Tab.Wallet) }, { WalletNavIcon(it) }, Modifier.weight(1f))
         if (BuildConfig.DEBUG) DebugTelegramTab(selected == Tab.Telegram) { onSelect(Tab.Telegram) }
     }
-}
-
-@Composable
-private fun RowScope.TabItem(selected: Tab, tab: Tab, label: String, onSelect: (Tab) -> Unit) {
-    NavigationBarItem(
-        selected = tab == selected,
-        onClick = { onSelect(tab) },
-        icon = {},
-        label = { Text(label, style = NoCapType.button) },
-        alwaysShowLabel = true,
-        colors = NavigationBarItemDefaults.colors(
-            selectedTextColor = NoCapColors.ink,
-            unselectedTextColor = NoCapColors.inkSoft,
-            indicatorColor = NoCapColors.desk,
-        ),
-    )
 }
 
 @Composable
@@ -188,6 +190,7 @@ private fun GroupPages(
             canOpenPost = false,
             onBack = { onCallKey(null) },
             modifier = modifier,
+            verdict = report.verdict,
         )
         report != null && row != null -> GroupDetailScreen(
             report,
@@ -207,6 +210,7 @@ private fun GroupPages(
             onConnect = groups::connectTelegram,
             onDisconnect = groups::disconnectTelegram,
             onPickGroups = groups::openGroupPicker,
+            onRefreshLive = groups::refreshLive,
             modifier = modifier,
         )
     }
