@@ -17,6 +17,12 @@ interface MessageSource {
     /** Posts from newest to oldest, stopping at [since]. Resumes below [resumeFrom] when given. */
     fun history(groupId: Long, since: Instant, resumeFrom: Long?): Flow<RawPost>
 
+    /**
+     * Counts from the last [history] read of [groupId]: newest message, messages of any kind, and why it stopped.
+     * Null when this source does not record them. No message text.
+     */
+    fun historyScan(groupId: Long): HistoryScan? = null
+
     /** New posts in the given groups while the source is running. */
     fun live(groupIds: Set<Long>): Flow<RawPost>
 
@@ -43,6 +49,27 @@ data class GroupInfo(
     val title: String,
     val isChannel: Boolean,
     val memberCount: Int?,
+    /** When the chat's latest message was sent. Already on the chat record; no extra request. */
+    val lastPostAt: Instant? = null,
+    /** Public name, without @, when the chat has one. */
+    val username: String? = null,
+)
+
+/** Why reading a chat's history stopped. */
+enum class ReadStop {
+    /** A message older than the window was reached. */
+    AGE,
+    /** The 3,000-message cap was reached. */
+    CAP,
+    /** Telegram had no older message. */
+    END,
+}
+
+/** What a history read saw. Counts and one date: never message text. */
+data class HistoryScan(
+    val newestAt: Instant?,
+    val messagesSeen: Int,
+    val stop: ReadStop,
 )
 
 /** One post, reduced to what the extractor needs. Never stored and never sent off the phone. */

@@ -6,6 +6,7 @@ import com.no_cap.core.grade.HorizonGrade
 import com.no_cap.core.verdict.GroupSummary
 import com.no_cap.core.verdict.Verdict
 import com.no_cap.telegram.GroupInfo
+import com.no_cap.telegram.ReadStop
 import java.time.Instant
 
 /** One call as the screen shows it. [failed] is true when its prices could not be fetched. */
@@ -38,6 +39,12 @@ data class ReadFacts(
     val resolvedCoins: Int,
     val unknownOrQuote: Int,
     val hosts: List<HostCount>,
+    /** Newest message Telegram returned, of any kind. Null when nothing came back. */
+    val newestAt: Instant? = null,
+    /** Messages of any kind seen, not only text posts. */
+    val messagesSeen: Int = 0,
+    /** Why reading stopped. Null for a source that does not record it. */
+    val stop: ReadStop? = null,
 )
 
 /** The result for one group. */

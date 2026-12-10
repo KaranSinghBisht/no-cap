@@ -4,6 +4,7 @@ import com.no_cap.core.calls.ResolvedKind
 import com.no_cap.core.extract.Extractor
 import com.no_cap.core.extract.Post
 import com.no_cap.data.api.ResolvedToken
+import com.no_cap.telegram.HistoryScan
 
 private const val TOP_HOSTS = 5
 
@@ -34,6 +35,11 @@ internal fun PostScan.finish(tokens: Map<String, ResolvedToken>): ReadFacts {
         if (kind == ResolvedKind.TOKEN || kind == ResolvedKind.POOL) coins++ else other++
     }
     return ReadFacts(posts, postsWithAddress, addresses.size, coins, other, hosts)
+}
+
+internal fun ReadFacts.withHistory(scan: HistoryScan?): ReadFacts {
+    if (scan == null) return this
+    return copy(newestAt = scan.newestAt, messagesSeen = scan.messagesSeen, stop = scan.stop)
 }
 
 private fun topHosts(posts: List<Post>): List<HostCount> {

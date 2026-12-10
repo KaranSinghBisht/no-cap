@@ -64,7 +64,8 @@ private fun Identity(row: GroupRow, done: RowStatus.Done?, note: String?, key: S
             index = index,
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(GroupsStyle.tight)) {
-            if (row.yours) Text("your group", style = GroupsStyle.labelStyle())
+            val tag = membershipTag(row.yours, row.joined)
+            if (tag != null) Text(tag, style = GroupsStyle.labelStyle())
             Text(name.uppercase(), style = NoCapType.heading, maxLines = 2)
             if (sample) Text("(sample)", style = GroupsStyle.smallStyle())
         }

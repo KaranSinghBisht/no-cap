@@ -1,15 +1,19 @@
 package com.no_cap.telegram.tdlib
 
+import com.no_cap.telegram.CHANNEL_LOOKUP_FAILED
 import com.no_cap.telegram.GroupInfo
+import com.no_cap.telegram.HistoryScan
 import com.no_cap.telegram.MessageSource
+import com.no_cap.telegram.NO_SUCH_CHANNEL
+import com.no_cap.telegram.NOT_A_CHANNEL
 import com.no_cap.telegram.RawPost
 import com.no_cap.telegram.SourceState
+import com.no_cap.telegram.cleanPublicUsername
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +25,7 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import org.drinkless.tdlib.TdApi
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The user's own Telegram, read-only, through TDLib. Login steps are driven by [submitPhone], [submitCode]
@@ -37,6 +42,8 @@ class TdlibSource(private val config: TdlibConfig) : MessageSource {
     )
     private val client = TdClient(::onUpdate) { error -> _state.value = SourceState.Failed(error.message ?: "Telegram error") }
     private val filter = PostFilter(client)
+    private val reader = HistoryReader(client, filter)
+    private val scans = ConcurrentHashMap<Long, HistoryScan>()
 
     suspend fun submitPhone(phone: String): Result<Unit> =
         attempt { client.send(TdApi.SetAuthenticationPhoneNumber(phone, null)) }
@@ -72,25 +79,30 @@ class TdlibSource(private val config: TdlibConfig) : MessageSource {
             loadAll(list)
             ids += client.send(TdApi.GetChats(list, MAX_CHATS)).chatIds.toList()
         }
-        return ids.mapNotNull { id -> toGroupInfo(client.send(TdApi.GetChat(id))) }
+        return ids.mapNotNull { id -> client.toGroupInfo(client.send(TdApi.GetChat(id))) }
+    }
+
+    /**
+     * Looks up a public channel or supergroup by name. Does not join it.
+     * Users, bots, and unknown names come back as a plain error.
+     */
+    suspend fun findPublic(raw: String): Result<GroupInfo> {
+        val name = cleanPublicUsername(raw).getOrElse { return Result.failure(it) }
+        return try {
+            val chat = client.send(TdApi.SearchPublicChat(name))
+            if (chat.type !is TdApi.ChatTypeSupergroup) return Result.failure(IllegalArgumentException(NOT_A_CHANNEL))
+            val info = client.toGroupInfo(chat) ?: return Result.failure(IllegalArgumentException(NOT_A_CHANNEL))
+            Result.success(info.copy(username = info.username ?: name))
+        } catch (e: TdException) {
+            Result.failure(IllegalArgumentException(lookupError(e)))
+        }
     }
 
     override fun history(groupId: Long, since: Instant, resumeFrom: Long?): Flow<RawPost> = flow {
-        var fromId = resumeFrom ?: 0L
-        var seen = 0
-        while (seen < MAX_HISTORY_POSTS) {
-            val page = FloodWait.retry { client.send(TdApi.GetChatHistory(groupId, fromId, 0, PAGE_SIZE, false)) }
-            val messages = page.messages.filter { it.id != fromId }
-            if (messages.isEmpty()) return@flow
-            for (message in messages) {
-                if (message.date.toLong() < since.epochSecond) return@flow
-                seen++
-                if (filter.keep(message)) PostMapper.toRawPost(message)?.let { emit(it) }
-            }
-            fromId = messages.last().id
-            delay(PAGE_PAUSE_MS)
-        }
+        scans[groupId] = reader.read(groupId, since, resumeFrom) { emit(it) }
     }
+
+    override fun historyScan(groupId: Long): HistoryScan? = scans[groupId]
 
     override fun live(groupIds: Set<Long>): Flow<RawPost> = newMessages
         .filter { it.chatId in groupIds && filter.keep(it) }
@@ -146,14 +158,9 @@ class TdlibSource(private val config: TdlibConfig) : MessageSource {
         }
     }
 
-    private suspend fun toGroupInfo(chat: TdApi.Chat): GroupInfo? = when (val type = chat.type) {
-        is TdApi.ChatTypeSupergroup -> GroupInfo(
-            chat.id, chat.title, type.isChannel, client.send(TdApi.GetSupergroup(type.supergroupId)).memberCount,
-        )
-        is TdApi.ChatTypeBasicGroup -> GroupInfo(
-            chat.id, chat.title, false, client.send(TdApi.GetBasicGroup(type.basicGroupId)).memberCount,
-        )
-        else -> null
+    private fun lookupError(error: TdException): String = when (error.code) {
+        400, 404 -> NO_SUCH_CHANNEL
+        else -> CHANNEL_LOOKUP_FAILED
     }
 
     private suspend fun attempt(block: suspend () -> Unit): Result<Unit> = try {
@@ -166,7 +173,5 @@ class TdlibSource(private val config: TdlibConfig) : MessageSource {
     private companion object {
         const val PAGE_SIZE = 100
         const val MAX_CHATS = 1000
-        const val MAX_HISTORY_POSTS = 3000
-        const val PAGE_PAUSE_MS = 300L
     }
 }

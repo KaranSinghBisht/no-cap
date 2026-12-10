@@ -15,6 +15,7 @@ import com.no_cap.grading.GroupReport
 import com.no_cap.grading.HostCount
 import com.no_cap.grading.ReadFacts
 import com.no_cap.telegram.GroupInfo
+import com.no_cap.telegram.ReadStop
 import java.time.Instant
 
 internal fun GradeResult.toFile(fetchedAt: Instant) = GradeFile(
@@ -85,11 +86,23 @@ internal fun GroupReport.toFile(savedAt: Instant) = ReportFile(
     resolvedCoins = read.resolvedCoins,
     unknownOrQuote = read.unknownOrQuote,
     hosts = read.hosts.map { HostCountFile(it.host, it.count) },
+    newestMessageAt = read.newestAt?.toEpochMilli(),
+    messagesSeen = read.messagesSeen,
+    readStop = read.stop?.name,
+    username = group.username,
+    lastPostAt = group.lastPostAt?.toEpochMilli(),
     savedAt = savedAt.toEpochMilli(),
 )
 
 internal fun ReportFile.toReport() = GroupReport(
-    group = GroupInfo(groupId, title, isChannel, memberCount),
+    group = GroupInfo(
+        groupId,
+        title,
+        isChannel,
+        memberCount,
+        lastPostAt = lastPostAt?.let(Instant::ofEpochMilli),
+        username = username,
+    ),
     rule = rule,
     verdict = enumNamed(verdict),
     summary = summary.toSummary(),
@@ -106,6 +119,9 @@ internal fun ReportFile.toReport() = GroupReport(
         resolvedCoins = resolvedCoins,
         unknownOrQuote = unknownOrQuote,
         hosts = hosts.map { HostCount(it.host, it.count) },
+        newestAt = newestMessageAt?.let(Instant::ofEpochMilli),
+        messagesSeen = messagesSeen,
+        stop = readStop?.let { enumNamed<ReadStop>(it) },
     ),
 )
 

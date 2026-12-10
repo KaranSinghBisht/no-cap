@@ -16,4 +16,8 @@ data class TelegramUi(
     val query: String = "",
     val picked: List<Long> = emptyList(),
     val atLimit: Boolean = false,
+    val publicQuery: String = "",
+    val publicHit: GroupInfo? = null,
+    val publicError: String? = null,
+    val publicBusy: Boolean = false,
 )

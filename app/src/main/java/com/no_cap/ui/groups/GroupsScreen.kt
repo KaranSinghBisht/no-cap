@@ -110,6 +110,7 @@ private fun GroupList(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
     ) {
+        if (ui.dropped.isNotBlank()) item { DroppedLine(ui.dropped) }
         item { SampleBanner(BANNER) }
         item {
             LoudCard(enterKey = "alerts", delayMs = 70) {
@@ -123,6 +124,11 @@ private fun GroupList(
         if (ui.note.isNotBlank()) item { AboutSampleGroups(ui.note) }
         item { AttributionFooter() }
     }
+}
+
+@Composable
+private fun DroppedLine(text: String) {
+    LoudCard { Text(text, color = NoCapColors.redInk, style = GroupsStyle.bodyStyle()) }
 }
 
 @Composable

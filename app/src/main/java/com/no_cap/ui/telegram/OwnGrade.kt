@@ -6,6 +6,7 @@ import com.no_cap.grading.GroupReport
 import com.no_cap.grading.HostCount
 import com.no_cap.telegram.GroupInfo
 import com.no_cap.telegram.MessageSource
+import java.time.Instant
 
 /**
  * The sentence for a group whose posts gave no call.
@@ -18,12 +19,14 @@ fun ownGroupNote(report: GroupReport): String? {
 }
 
 /** What was read, for a group with nothing to grade. */
-fun readNote(report: GroupReport): String {
+fun readNote(report: GroupReport, now: Instant = Instant.now()): String {
     val read = report.read
     val stats = report.stats
+    if (read.stop != null && read.posts == 0) return readFactsLine(read, now)
     val posts = if (read.posts == 1) "1 post" else "${read.posts} posts"
+    val first = if (read.stop == null) "Read $posts from the last 90 days." else readFactsLine(read, now)
     val parts = mutableListOf(
-        "Read $posts from the last 90 days.",
+        first,
         "${read.postsWithAddress} had a coin address we could resolve.",
     )
     if (stats.tickerOnly > 0) parts += "${stats.tickerOnly} named only a ticker."

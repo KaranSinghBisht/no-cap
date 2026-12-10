@@ -7,14 +7,12 @@ import com.no_cap.BuildConfig
 import com.no_cap.alerts.AlertPrefs
 import com.no_cap.alerts.AlertSchedule
 import com.no_cap.core.verdict.Baseline
-import com.no_cap.data.api.ApiError
 import com.no_cap.data.api.HttpNoCapApi
 import com.no_cap.data.api.NoCapApi
 import com.no_cap.data.baseline.BaselineParser
 import com.no_cap.data.sample.SampleSource
 import com.no_cap.data.store.LocalStore
 import com.no_cap.data.store.NoCapStore
-import com.no_cap.grading.GradingEvent
 import com.no_cap.grading.GradingPipeline
 import com.no_cap.grading.GroupReport
 import com.no_cap.telegram.GroupInfo
@@ -25,12 +23,13 @@ import com.no_cap.ui.telegram.TelegramClient
 import com.no_cap.ui.telegram.TelegramPage
 import com.no_cap.ui.telegram.TelegramUi
 import com.no_cap.ui.common.motion.MotionMath
+import com.no_cap.ui.telegram.addPublicPick
 import com.no_cap.ui.telegram.failureText
-import com.no_cap.ui.telegram.gradePicked
+import com.no_cap.ui.telegram.planOwnPicks
 import com.no_cap.ui.telegram.telegramUseTestDc
-import com.no_cap.ui.telegram.stillPicked
 import com.no_cap.ui.telegram.togglePick
 import com.no_cap.ui.telegram.toLoginScreen
+import com.no_cap.ui.telegram.withPublicResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,7 +46,13 @@ sealed interface RowStatus {
     data class Failed(val message: String) : RowStatus
 }
 
-data class GroupRow(val group: GroupInfo, val rule: String?, val status: RowStatus, val yours: Boolean = false)
+data class GroupRow(
+    val group: GroupInfo,
+    val rule: String?,
+    val status: RowStatus,
+    val yours: Boolean = false,
+    val joined: Boolean = true,
+)
 
 sealed interface GroupsPhase {
     data object Loading : GroupsPhase
@@ -65,6 +70,7 @@ data class GroupsUi(
     val alertsRefused: Boolean = false,
     val telegram: TelegramUi = TelegramUi(),
     val live: LiveFeed = LiveFeed.Off,
+    val dropped: String = "",
 )
 
 class GroupsViewModel(app: Application) : AndroidViewModel(app) {
@@ -162,19 +168,50 @@ class GroupsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setGroupQuery(query: String) = _ui.update { it.copy(telegram = it.telegram.copy(query = query)) }
 
+    fun setPublicQuery(query: String) = _ui.update {
+        it.copy(telegram = it.telegram.copy(publicQuery = query, publicHit = null, publicError = null))
+    }
+
+    fun checkPublic() {
+        val raw = _ui.value.telegram.publicQuery
+        viewModelScope.launch {
+            _ui.update { it.copy(telegram = it.telegram.copy(publicBusy = true, publicError = null)) }
+            val result = client.findPublic(raw)
+            _ui.update { it.copy(telegram = it.telegram.withPublicResult(raw, result)) }
+        }
+    }
+
+    fun addPublic() {
+        val hit = _ui.value.telegram.publicHit ?: return
+        val edit = addPublicPick(_ui.value, hit, picks.readPicks()) ?: return
+        if (edit.atLimit) {
+            _ui.update { it.copy(telegram = it.telegram.copy(atLimit = true)) }
+            return
+        }
+        picks.writePicks(edit.picks)
+        _ui.update { ui ->
+            ui.copy(
+                telegram = ui.telegram.copy(picked = edit.picks.map { it.id }, atLimit = false),
+                rows = mergeOwnRows(ui.rows, edit.chosen, edit.joinedIds),
+            )
+        }
+        enqueue(hit.id)
+    }
+
     fun reloadTelegramGroups() = loadOwnGroups()
 
     fun toggleGroup(id: Long) {
         val now = _ui.value.telegram
-        if (now.catalog.none { it.id == id }) return
+        val own = _ui.value.rows.filter { it.yours }.map { it.group }
+        if (now.catalog.none { it.id == id } && own.none { it.id == id }) return
         val change = togglePick(now.picked, id)
         if (change.picked != now.picked) picks.write(change.picked)
-        val byId = now.catalog.associateBy { it.id }
+        val byId = (now.catalog + own).associateBy { it.id }
         val chosen = change.picked.mapNotNull { byId[it] }
         _ui.update { ui ->
             ui.copy(
                 telegram = ui.telegram.copy(picked = change.picked, atLimit = change.atLimit),
-                rows = mergeOwnRows(ui.rows, chosen),
+                rows = mergeOwnRows(ui.rows, chosen, now.catalog.map { it.id }.toSet()),
             )
         }
         if (id in change.picked && change.picked != now.picked) enqueue(id)
@@ -192,7 +229,7 @@ class GroupsViewModel(app: Application) : AndroidViewModel(app) {
             picks.clear()
             _ui.update { ui ->
                 val telegram = if (result.isSuccess) TelegramUi() else TelegramUi(loginError = failureText(result.exceptionOrNull() ?: return@update ui))
-                ui.copy(rows = ui.rows.filter { !it.yours }, telegram = telegram, selected = null)
+                ui.copy(rows = ui.rows.filter { !it.yours }, telegram = telegram, selected = null, dropped = "")
             }
         }
     }
@@ -235,10 +272,12 @@ class GroupsViewModel(app: Application) : AndroidViewModel(app) {
             GroupRow(group, sample.ruleOf(group.id), status)
         }
 
-    private suspend fun savedOwnRows(): List<GroupRow> = picks.read().map { id ->
-        val cached = store.report(id)
-        if (cached == null) GroupRow(GroupInfo(id, "Group", false, null), null, RowStatus.Waiting, yours = true)
-        else GroupRow(cached.report.group, null, RowStatus.Done(cached.report, cached.savedAt), yours = true)
+    private suspend fun savedOwnRows(): List<GroupRow> = picks.readPicks().map { pick ->
+        val cached = store.report(pick.id)
+        val title = pick.username?.let { "@$it" } ?: "Group"
+        val group = cached?.report?.group ?: GroupInfo(pick.id, title, pick.username != null, null, username = pick.username)
+        val status = if (cached == null) RowStatus.Waiting else RowStatus.Done(cached.report, cached.savedAt)
+        GroupRow(group, null, status, yours = true, joined = pick.username == null)
     }
 
     private fun resumeOwn() {
@@ -247,7 +286,7 @@ class GroupsViewModel(app: Application) : AndroidViewModel(app) {
             viewModelScope.launch { client.start(viewModelScope) }
             return
         }
-        if (client.state.value is SourceState.Ready) picks.read().forEach { enqueue(it) }
+        if (client.state.value is SourceState.Ready) loadOwnGroups()
     }
 
     private fun onTelegramState(state: SourceState) {
@@ -283,26 +322,28 @@ class GroupsViewModel(app: Application) : AndroidViewModel(app) {
             if (epoch != ownEpoch) return
             val name = client.firstName().getOrDefault("")
             if (epoch != ownEpoch) return
-            applyCatalog(listed, name)
-            _ui.value.telegram.picked.forEach { enqueue(it) }
+            val plan = planOwnPicks(listed, picks.readPicks()) { client.findPublic(it) }
+            if (epoch != ownEpoch) return
+            picks.writePicks(plan.picks)
+            _ui.update { ui ->
+                ui.copy(
+                    dropped = plan.dropped.orEmpty(),
+                    telegram = ui.telegram.copy(
+                        groupsLoading = false,
+                        catalog = listed,
+                        firstName = name,
+                        connected = true,
+                        picked = plan.picks.map { it.id },
+                    ),
+                    rows = mergeOwnRows(ui.rows, plan.chosen, plan.joinedIds),
+                )
+            }
+            plan.picks.forEach { enqueue(it.id) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             if (epoch != ownEpoch) return
             _ui.update { it.copy(telegram = it.telegram.copy(groupsLoading = false, groupsError = failureText(e))) }
-        }
-    }
-
-    private fun applyCatalog(listed: List<GroupInfo>, name: String) {
-        val byId = listed.associateBy { it.id }
-        val present = stillPicked(_ui.value.telegram.picked, listed)
-        if (present != _ui.value.telegram.picked) picks.write(present)
-        val chosen = present.mapNotNull { byId[it] }
-        _ui.update { ui ->
-            ui.copy(
-                telegram = ui.telegram.copy(groupsLoading = false, catalog = listed, firstName = name, connected = true, picked = present),
-                rows = mergeOwnRows(ui.rows, chosen),
-            )
         }
     }
 
@@ -319,51 +360,15 @@ class GroupsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun gradeOneOwn(id: Long) {
-        val epoch = ownEpoch
-        val row = _ui.value.rows.firstOrNull { it.group.id == id && it.yours } ?: return
-        val src = client.messages() ?: return
-        val pipe = pipeline ?: return
-        val keep = row.status is RowStatus.Done
-        try {
-            gradePicked(src, listOf(row.group), pipe) { _, event ->
-                if (epoch != ownEpoch) return@gradePicked
-                when (event) {
-                    is GradingEvent.Progress -> if (!keep) setStatus(id, RowStatus.Grading(event.done, event.total))
-                    is GradingEvent.Finished -> publish(id, event.report)
-                }
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: ApiError) {
-            if (epoch == ownEpoch && !keep) setStatus(id, RowStatus.Failed(e.message ?: "Failed"))
-        } catch (e: Exception) {
-            if (epoch == ownEpoch && !keep) setStatus(id, RowStatus.Failed("Couldn't grade this group"))
-        }
-    }
+    private suspend fun gradeOneOwn(id: Long) = gradeOwnChat(
+        id, ownEpoch, { ownEpoch },
+        _ui.value.rows.firstOrNull { it.group.id == id && it.yours },
+        client.messages(), pipeline, ::setStatus, ::publish,
+    )
 
-    private suspend fun gradeGroup(id: Long) {
-        val row = _ui.value.rows.firstOrNull { it.group.id == id } ?: return
-        if (row.yours) return
-        val src = sample ?: return
-        val pipe = pipeline ?: return
-        val keepReport = row.status is RowStatus.Done
-        if (!keepReport) setStatus(id, RowStatus.Grading(0, 0))
-        try {
-            pipe.run(src, row.group, row.rule).collect { event ->
-                when (event) {
-                    is GradingEvent.Progress -> if (!keepReport) setStatus(id, RowStatus.Grading(event.done, event.total))
-                    is GradingEvent.Finished -> publish(id, event.report)
-                }
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: ApiError) {
-            if (!keepReport) setStatus(id, RowStatus.Failed(e.message ?: "Failed"))
-        } catch (e: Exception) {
-            if (!keepReport) setStatus(id, RowStatus.Failed("Couldn't grade this group"))
-        }
-    }
+    private suspend fun gradeGroup(id: Long) = gradeSampleChat(
+        id, _ui.value.rows.firstOrNull { it.group.id == id }, sample, pipeline, ::setStatus, ::publish,
+    )
 
     private suspend fun publish(id: Long, report: GroupReport) {
         val at = Instant.now()

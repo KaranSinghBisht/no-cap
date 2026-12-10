@@ -21,6 +21,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,11 +84,20 @@ fun GroupDetailScreen(
 }
 
 @Composable
+private fun DetailTag(groupId: Long, yours: Boolean) {
+    val model: GroupsViewModel = viewModel()
+    val ui by model.ui.collectAsStateWithLifecycle()
+    val joined = ui.rows.firstOrNull { it.group.id == groupId }?.joined ?: true
+    val tag = membershipTag(yours, joined) ?: return
+    Text(tag, style = GroupsStyle.labelStyle())
+}
+
+@Composable
 private fun Header(report: GroupReport, yours: Boolean, note: String?) {
     val (name, sample) = splitSample(report.group.title)
     val key = "d:${report.group.id}:${report.verdict}"
     ZigzagCard {
-        if (yours) Text("your group", style = GroupsStyle.labelStyle())
+        DetailTag(report.group.id, yours)
         RowIdentity(name, sample, report, note, key)
         if (note != null) {
             Text(note, style = GroupsStyle.bodyStyle())

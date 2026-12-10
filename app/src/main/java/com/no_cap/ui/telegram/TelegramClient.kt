@@ -63,6 +63,12 @@ class TelegramClient(
         return current.groups()
     }
 
+    /** A public channel or supergroup by name. Does not join it. */
+    suspend fun findPublic(raw: String): Result<GroupInfo> {
+        val current = source ?: return Result.failure(IllegalStateException("Telegram isn't connected"))
+        return current.findPublic(raw)
+    }
+
     suspend fun firstName(): Result<String> {
         val current = source ?: return Result.failure(IllegalStateException("Telegram isn't connected"))
         return current.firstName()

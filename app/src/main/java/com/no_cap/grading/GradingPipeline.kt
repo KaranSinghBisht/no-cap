@@ -55,7 +55,8 @@ class GradingPipeline(
         val byMint = tokens.values.filter { it.resolved.mint != null }.associateBy { it.resolved.mint!! }
         send(GradingEvent.Progress(0, built.calls.size))
         val graded = gradeAll(built.calls, byMint)
-        send(GradingEvent.Finished(report(group, rule, built, graded, scan.finish(tokens))))
+        val read = scan.finish(tokens).withHistory(source.historyScan(group.id))
+        send(GradingEvent.Finished(report(group, rule, built, graded, read)))
     }
 
     private suspend fun resolveTokens(addresses: List<String>): Map<String, ResolvedToken> {

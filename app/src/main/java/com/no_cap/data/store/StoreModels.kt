@@ -71,6 +71,11 @@ internal data class ReportFile(
     val resolvedCoins: Int = 0,
     val unknownOrQuote: Int = 0,
     val hosts: List<HostCountFile> = emptyList(),
+    val newestMessageAt: Long? = null,
+    val messagesSeen: Int = 0,
+    val readStop: String? = null,
+    val username: String? = null,
+    val lastPostAt: Long? = null,
     val savedAt: Long,
 )
 
