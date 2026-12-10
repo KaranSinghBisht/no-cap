@@ -29,6 +29,21 @@ class OwnGroupsAlertEdgesTest {
         assertTrue(notices.last().text.endsWith("Plus 12 more new calls."))
     }
 
+    @Test fun aPostAReadMissedIsStillNewNextTime() = runBlocking {
+        val box = OwnAlertBox()
+        val src = box.source(pick)
+        src.newCalls()
+        val armedAt = box.now
+        box.now = armedAt.plusSeconds(900)
+        assertTrue(src.newCalls().isEmpty())
+        assertEquals(armedAt.epochSecond, box.store.watermark(pick.id))
+        // Posted before that empty read, but Telegram only shows it now.
+        box.posts.items += box.post(pick.id, ALERT_MINTS[0], armedAt.plusSeconds(300), 1)
+        box.now = armedAt.plusSeconds(1800)
+        assertEquals(ALERT_MINTS[0], src.newCalls().single().mint)
+        assertEquals(armedAt.plusSeconds(300).epochSecond, box.store.watermark(pick.id))
+    }
+
     @Test fun oneGroupFailingDoesNotStopTheOther() = runBlocking {
         val box = OwnAlertBox()
         val alpha = AlertPick(1, "Alpha")

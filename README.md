@@ -14,11 +14,10 @@ That gap is the whole product. A channel can truthfully post "another 2x" all da
 **Install:** the signed APK is on the [latest release](../../releases/latest). You also need a wallet: a Seeker has one, and on an emulator the [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases/tag/v2.2.1) (`fakewallet-v1-release.apk`) works.
 
 <p>
-  <img src="store/screenshots/1.png" width="19%" alt="Groups, graded: $10 on every call and what came back">
-  <img src="store/screenshots/2.png" width="19%" alt="One call: a chart and three prices">
-  <img src="store/screenshots/3.png" width="19%" alt="A result stamped on Solana">
-  <img src="store/screenshots/4.png" width="19%" alt="The share card with its foil seal">
-  <img src="store/screenshots/5.png" width="19%" alt="A wallet's own buys graded by the same rule">
+  <img src="store/screenshots/1.png" width="24%" alt="Groups, graded: $10 on every call and what came back">
+  <img src="store/screenshots/2.png" width="24%" alt="One call: a chart and three prices">
+  <img src="store/screenshots/4.png" width="24%" alt="The share card: a receipt stamped on Solana, with a foil seal">
+  <img src="store/screenshots/5.png" width="24%" alt="A wallet's own buys graded by the same rule">
 </p>
 
 Every picture is the real app (the release build, Dec 10, 2026). The frames and captions around them are drawn; the screens are not.

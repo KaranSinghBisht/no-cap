@@ -43,6 +43,7 @@ class TdlibSource(private val config: TdlibConfig) : MessageSource {
     private val client = TdClient(::onUpdate) { error -> _state.value = SourceState.Failed(error.message ?: "Telegram error") }
     private val filter = PostFilter(client)
     private val reader = HistoryReader(client, filter)
+    private val catchUp = ChannelCatchUp(client)
     private val scans = ConcurrentHashMap<Long, HistoryScan>()
 
     suspend fun submitPhone(phone: String): Result<Unit> =
@@ -99,11 +100,13 @@ class TdlibSource(private val config: TdlibConfig) : MessageSource {
     }
 
     override fun history(groupId: Long, since: Instant, resumeFrom: Long?): Flow<RawPost> = flow {
+        if (resumeFrom == null) catchUp.run(groupId)
         scans[groupId] = reader.read(groupId, since, resumeFrom) { emit(it) }
     }
 
     /** Alert reads stay out of [scans], so a short check does not replace the grade's history facts. */
     override fun historySince(groupId: Long, since: Instant, maxMessages: Int): Flow<RawPost> = flow {
+        catchUp.run(groupId)
         reader.read(groupId, since, null, maxMessages) { emit(it) }
     }
 

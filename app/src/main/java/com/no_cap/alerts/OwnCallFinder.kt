@@ -29,12 +29,17 @@ internal class OwnCallFinder(
         watermark: Long,
         report: GroupReport?,
         notified: Set<String>,
-    ): List<LiveCall> {
-        val posts = postsAfter(pick.id, watermark).filter { keep(it, report) }
+    ): Found {
+        val read = postsAfter(pick.id, watermark)
+        val posts = read.filter { keep(it, report) }
         val addresses = posts.flatMap { candidates(it) }.distinct()
         val tokens = resolve(addresses)
-        return cap(pick, collect(pick, posts, tokens, knownMints(report), notified))
+        val calls = cap(pick, collect(pick, posts, tokens, knownMints(report), notified))
+        return Found(calls, read.maxOfOrNull { it.postedAt.epochSecond })
     }
+
+    /** The new calls, and the time of the newest post that was read (null when none was). */
+    data class Found(val calls: List<LiveCall>, val newestAt: Long?)
 
     private suspend fun postsAfter(groupId: Long, watermark: Long): List<RawPost> {
         val since = Instant.ofEpochSecond(watermark + 1)

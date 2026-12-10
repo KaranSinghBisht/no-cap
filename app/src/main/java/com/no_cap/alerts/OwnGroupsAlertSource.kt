@@ -74,9 +74,12 @@ class OwnGroupsAlertSource(
             trouble = "Couldn't read one group: " + shortReason(e)
             return emptyList()
         }
-        store.saveWatermark(pick.id, now().epochSecond)
+        // The watermark follows the newest post that was read, not the clock.
+        // A post this read didn't get (Telegram answered late, or the clocks differ) is still new next time.
+        val newest = found.newestAt
+        if (newest != null && newest > mark) store.saveWatermark(pick.id, newest)
         readGroups += 1
-        return found
+        return found.calls
     }
 
     /** The error's own words, cut short. Telegram's errors are codes such as FLOOD_WAIT, never message text. */

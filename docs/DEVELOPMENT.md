@@ -63,3 +63,19 @@ The release workflow decodes the `ANDROID_KEYSTORE_BASE64` secret to a temp file
 | `ANDROID_KEY_ALIAS` | secret | key alias |
 | `ANDROID_KEY_PASSWORD` | secret | key password |
 | `NOCAP_API_BASE` | variable | release `API_BASE` (e.g. `https://…`) |
+
+## Cutting a release
+1. Refresh the first-run snapshot, so a fresh install opens on current grades: `./gradlew :tools:makeSnapshot` (it grades the sample groups through the deployed server and rewrites `app/src/main/assets/sample-snapshot.json`; never edit that file by hand).
+2. Raise `versionCode` and `versionName` in `app/build.gradle.kts`.
+3. Run everything: `./gradlew :core:test :tools:test :app:testDebugUnitTest`, `(cd server && npx tsc --noEmit && npx vitest run)`, `NOCAP_SIGN_RELEASE_WITH_DEBUG=1 ./gradlew :app:assembleRelease`, `scripts/scan-secrets.sh app/build/outputs/apk/release/app-release.apk`.
+4. Commit, then `git tag -a vX.Y.Z -m "No Cap X.Y.Z" && git push origin vX.Y.Z`. The release workflow builds, signs, scans and attaches `no-cap-vX.Y.Z.apk`.
+5. Fresh-install check on a clean emulator with the Fake Wallet, using the APK from the release: the first screen is filled within a few seconds; Wallet → Connect with Seeker shows "Verification successful"; sign in; SEE A SAMPLE WALLET grades; a group's STAMP IT ON SOLANA confirms.
+   - `apksigner verify --print-certs` must show the release certificate that `/.well-known/assetlinks.json` lists, or the wallet says "Verification failed".
+
+## Live checks against the deployed server
+- `cd server && npx tsx scripts/receipt-smoke.ts` signs in with a throwaway key, prepares a receipt, signs it and submits it (devnet). It needs no secrets.
+- Receipts need the fee payer to hold SOL on the receipt cluster. When it runs dry the app says "Receipts are paused right now".
+
+## Telegram reads: one thing to know
+TDLib answers "the newest messages" from memory, and a channel the user hasn't joined sends it no updates. A client that has been running for a while would keep returning the same newest messages. `telegram/.../tdlib/ChannelCatchUp.kt` handles this before each read; its comment explains how. Don't remove it because a read "works without it": it works without it only in the first minutes after a start.
+
