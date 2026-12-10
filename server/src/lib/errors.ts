@@ -8,7 +8,10 @@ export type ErrorCode =
   | "unauthorized"
   | "bad_signature"
   | "expired"
-  | "bad_message";
+  | "bad_message"
+  | "receipt_limit"
+  | "receipts_paused"
+  | "bad_receipt";
 
 export class AppError extends Error {
   constructor(
@@ -25,8 +28,15 @@ export function errorBody(code: ErrorCode, message: string) {
   return { error: { code, message } };
 }
 
-export const badRequest = (message: string) => new AppError(400, "bad_request", message);
-export const unauthorized = (message = "Sign in to continue.") => new AppError(401, "unauthorized", message);
-export const upstreamError = () => new AppError(502, "upstream", "Price data provider failed.");
+export const badRequest = (message: string) =>
+  new AppError(400, "bad_request", message);
+export const unauthorized = (message = "Sign in to continue.") =>
+  new AppError(401, "unauthorized", message);
+export const upstreamError = () =>
+  new AppError(502, "upstream", "Price data provider failed.");
 export const upstreamRateLimited = () =>
-  new AppError(503, "rate_limited", "Price data provider is busy. Try again shortly.");
+  new AppError(
+    503,
+    "rate_limited",
+    "Price data provider is busy. Try again shortly.",
+  );

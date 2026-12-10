@@ -10,6 +10,8 @@ import { pricesRoute } from "./routes/prices.js";
 import { resolveRoute } from "./routes/resolve.js";
 import { sampleRoute } from "./routes/sample.js";
 import { telegramRoute } from "./routes/telegram.js";
+import { receiptsRoute } from "./routes/receipts.js";
+import { seekerRoute } from "./routes/seeker.js";
 import { tradesRoute } from "./routes/trades.js";
 
 export function createApp(limitPerMinute = 120) {
@@ -25,6 +27,8 @@ export function createApp(limitPerMinute = 120) {
   app.route("/v1/telegram", telegramRoute);
   app.route("/v1/auth", authRoute);
   app.route("/v1/wallet", tradesRoute);
+  app.route("/v1/wallet", seekerRoute);
+  app.route("/v1/receipts", receiptsRoute);
 
   app.notFound((c) => c.json(errorBody("not_found", "Not found."), 404));
   app.onError((err, c) => {

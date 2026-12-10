@@ -3,7 +3,7 @@
 TypeScript + Hono. Holds the CoinGecko key so the app never sees it. Runs locally with Node and deploys to Vercel Functions (Node runtime): `src/index.ts` default-exports the Hono app, which Vercel detects with no config.
 
 ## Endpoints
-`GET /health`, `GET /v1/resolve?a=<addr>,…` (max 30), `GET /v1/candles/{mint}/{minute}`, `GET /v1/sample/live`, `GET /v1/telegram`, `POST /v1/auth/start`, `POST /v1/auth/verify`, `GET /v1/wallet/trades`. See `docs/SPEC.md` section 10. Errors are always `{ "error": { "code", "message" } }`.
+`GET /health`, `GET /v1/resolve?a=<addr>,…` (max 30), `GET /v1/candles/{mint}/{minute}`, `GET /v1/sample/live`, `GET /v1/telegram`, `POST /v1/auth/start`, `POST /v1/auth/verify`, `GET /v1/wallet/trades`, `GET /v1/wallet/seeker`, `POST /v1/receipts/prepare`, `POST /v1/receipts/submit`, `GET /v1/receipts/status/:signature`. See `docs/SPEC.md` section 10. Errors are always `{ "error": { "code", "message" } }`.
 
 ### Public pages and assetlinks
 - `GET /` — landing page, plain HTML in the app's look. No scripts or tracking.
@@ -21,6 +21,16 @@ The HTML pages set `Content-Security-Policy: default-src 'none'; style-src 'unsa
 ### Wallet trades
 `GET /v1/wallet/trades?from=<unix s>&to=<unix s>` (session required, for the signed-in address). The window is at most 90 days and split into 30-day upstream calls, cursor-paginated, capped at 20 pages (`truncated: true` when the cap is hit). Trades between two quote coins (SOL/USDC/USDT) or two non-quote coins are skipped and counted in `skipped`. Response, oldest first: `{ address, from, to, truncated, skipped, trades: [{ tx, at, side, mint, tokenAmount, usd }] }`. Cache-Control is `private, no-store`.
 
+### Wallet Seeker status
+`GET /v1/wallet/seeker` (session required) reports `{ address, seekerGenesis, skr, asOf }` for the signed-in wallet on **mainnet**. Seeker Genesis Token ownership uses [`@solana-mobile/skr-genesis-token`](https://docs.solanamobile.com/solana-mobile-stack/seeker-genesis-token). `skr` is the wallet’s SKR balance in whole tokens (mint `SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3`). Results are cached in memory for 10 minutes per address. RPC failures answer `502 upstream`.
+
+### On-chain receipts
+Memo transactions on devnet (default) or mainnet. The app wallet signs; the server builds the transaction, pays fees, and submits.
+
+- `POST /v1/receipts/prepare` (session, `FEE_PAYER_KEY` set) — body: `{ kind: "group"|"picks", label, calls, inUsd, outUsd, horizon: "1h"|"1d"|"7d", verdict: "no_cap"|"mid"|"cap"|"too_few", hash? }`. Returns `{ transaction (base64), memo, cluster, ticket, expiresAt, warning? }`. Limits: 5 receipts per wallet per day and `RECEIPT_DAILY_CAP` total (best effort, in memory). Over limit: `429 receipt_limit`. Unconfigured fee payer: `503 not_configured`. Insufficient fee-payer balance: `503 receipts_paused`.
+- `POST /v1/receipts/submit` (session) — `{ transaction (base64, wallet-signed), ticket }`. Server adds the fee payer signature and sends with preflight. Returns `{ signature, cluster, explorerUrl }`. Any validation failure: `400 bad_receipt`. RPC send failure: `502 upstream`.
+- `GET /v1/receipts/status/:signature` — `{ status: "confirmed"|"pending"|"failed" }` via `getSignatureStatuses`.
+
 ### Sample live
 `GET /v1/sample/live` runs the Early Birds (sample) rule over real CoinGecko history and returns the calls made in the last 60 minutes, newest first:
 `{ group: { id: -9001, title: "Early Birds (sample)", rule }, calls: [{ mint, symbol, name, pool, calledAt, volumeUsd }], asOf, partial? }`.
@@ -35,6 +45,11 @@ Candidates are the pump.fun / PumpSwap pools CoinGecko lists (`/onchain/pools/me
 | `SIWS_DOMAIN`, `SIWS_URI` | domain and URI in the SIWS prompt (defaults `nocap.app`, `https://nocap.app`) |
 | `ANDROID_CERT_SHA256` | comma-separated SHA256 cert fingerprints for `/ .well-known/assetlinks.json`, each 32 colon-separated hex bytes; 404 `not_configured` when unset or all invalid |
 | `ANDROID_PACKAGE` | package name in the assetlinks file (default `com.no_cap`) |
+| `SOLANA_RPC_URL` | mainnet RPC for `/v1/wallet/seeker` (default `https://api.mainnet-beta.solana.com`) |
+| `RECEIPT_CLUSTER` | `devnet` (default) or `mainnet` for memo receipts |
+| `RECEIPT_RPC_URL` | optional RPC for receipts (cluster public default) |
+| `FEE_PAYER_KEY` | fee payer secret (base58 or JSON 64-byte array); `503 not_configured` when unset |
+| `RECEIPT_DAILY_CAP` | max prepares per day, all wallets (default `300`) |
 
 Copy `.env.example` to `.env` for a local file. `npm run dev` loads `../../.env` by default (override with `ENV_FILE=/path/to/file`). `.env` files are gitignored.
 
