@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "../src/app";
-import { clearResolveCache } from "../src/routes/resolve";
-import { BONK, FAKE_KEY, POOL, POOL_SOL_BASE, SOL, UNKNOWN, USDC, json, mockFetch, poolRes, tokenRes } from "./helpers";
+import { createApp } from "../src/app.js";
+import { clearResolveCache } from "../src/routes/resolve.js";
+import { BONK, FAKE_KEY, POOL, POOL_SOL_BASE, SOL, UNKNOWN, USDC, json, mockFetch, poolRes, tokenRes } from "./helpers.js";
 
 const TOKEN_PATH = "/api/v3/onchain/networks/solana/tokens/multi/";
 const POOLS_PATH = "/api/v3/onchain/networks/solana/pools/multi/";

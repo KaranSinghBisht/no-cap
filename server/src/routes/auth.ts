@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { badRequest, errorBody } from "../lib/errors";
+import { badRequest, errorBody } from "../lib/errors.js";
 import {
   NONCE_TTL_MS,
   STATEMENT,
@@ -13,8 +13,8 @@ import {
   siwsUri,
   verifyNonce,
   verifySignature,
-} from "../lib/siws";
-import { isSolanaAddress } from "../lib/validate";
+} from "../lib/siws.js";
+import { isSolanaAddress } from "../lib/validate.js";
 
 export const authRoute = new Hono();
 

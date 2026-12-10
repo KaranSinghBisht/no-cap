@@ -1,5 +1,5 @@
 import { serve } from "@hono/node-server";
-import { createApp } from "./app";
+import { createApp } from "./app.js";
 
 try {
   process.loadEnvFile(process.env.ENV_FILE ?? "../../.env");

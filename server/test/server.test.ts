@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "../src/app";
-import { TtlCache } from "../src/lib/cache";
-import { clearCandlesCache } from "../src/routes/candles";
-import { BONK, FAKE_KEY, json, mockFetch } from "./helpers";
+import { createApp } from "../src/app.js";
+import { TtlCache } from "../src/lib/cache.js";
+import { clearCandlesCache } from "../src/routes/candles.js";
+import { BONK, FAKE_KEY, json, mockFetch } from "./helpers.js";
 
 beforeEach(() => {
   vi.stubEnv("COINGECKO_API_KEY", FAKE_KEY);

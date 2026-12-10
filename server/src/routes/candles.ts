@@ -1,8 +1,8 @@
 import { Hono } from "hono";
-import { cgGet } from "../coingecko/client";
-import type { CgOhlcv, Candle } from "../coingecko/types";
-import { TtlCache, cacheControl } from "../lib/cache";
-import { parseMint, parseMinute } from "../lib/validate";
+import { cgGet } from "../coingecko/client.js";
+import type { CgOhlcv, Candle } from "../coingecko/types.js";
+import { TtlCache, cacheControl } from "../lib/cache.js";
+import { parseMint, parseMinute } from "../lib/validate.js";
 
 const WEEK_AND_2H = 7 * 86400 + 2 * 3600;
 

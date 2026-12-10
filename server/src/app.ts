@@ -1,15 +1,15 @@
 import { Hono } from "hono";
-import { AppError, errorBody } from "./lib/errors";
-import { logError } from "./lib/log";
-import { rateLimit } from "./lib/ratelimit";
-import { assetlinksRoute } from "./routes/assetlinks";
-import { authRoute } from "./routes/auth";
-import { candlesRoute } from "./routes/candles";
-import { pagesRoute } from "./routes/pages";
-import { resolveRoute } from "./routes/resolve";
-import { sampleRoute } from "./routes/sample";
-import { telegramRoute } from "./routes/telegram";
-import { tradesRoute } from "./routes/trades";
+import { AppError, errorBody } from "./lib/errors.js";
+import { logError } from "./lib/log.js";
+import { rateLimit } from "./lib/ratelimit.js";
+import { assetlinksRoute } from "./routes/assetlinks.js";
+import { authRoute } from "./routes/auth.js";
+import { candlesRoute } from "./routes/candles.js";
+import { pagesRoute } from "./routes/pages.js";
+import { resolveRoute } from "./routes/resolve.js";
+import { sampleRoute } from "./routes/sample.js";
+import { telegramRoute } from "./routes/telegram.js";
+import { tradesRoute } from "./routes/trades.js";
 
 export function createApp(limitPerMinute = 120) {
   const app = new Hono();
@@ -34,3 +34,6 @@ export function createApp(limitPerMinute = 120) {
   });
   return app;
 }
+
+/** The deployed app. Vercel's Hono setup picks src/app.ts as the entry before src/index.ts, so the default export lives here. */
+export default createApp();

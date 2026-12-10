@@ -1,6 +1,6 @@
 import { Hono } from "hono";
-import { AppError } from "../lib/errors";
-import { cacheControl } from "../lib/cache";
+import { AppError } from "../lib/errors.js";
+import { cacheControl } from "../lib/cache.js";
 
 export const telegramRoute = new Hono();
 

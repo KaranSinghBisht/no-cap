@@ -1,8 +1,8 @@
 import { Hono } from "hono";
-import { isQuote, normalizeMint } from "../coingecko/quotes";
-import { fetchTradesPage, type RawTrade } from "../coingecko/trades";
-import { badRequest } from "../lib/errors";
-import { requireSession, type SessionVariables } from "../lib/session";
+import { isQuote, normalizeMint } from "../coingecko/quotes.js";
+import { fetchTradesPage, type RawTrade } from "../coingecko/trades.js";
+import { badRequest } from "../lib/errors.js";
+import { requireSession, type SessionVariables } from "../lib/session.js";
 
 const MAX_DAYS = 90;
 const DAY_SECONDS = 86400;

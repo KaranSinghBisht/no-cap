@@ -1,5 +1,5 @@
-import { logError } from "../lib/log";
-import { upstreamError, upstreamRateLimited } from "../lib/errors";
+import { logError } from "../lib/log.js";
+import { upstreamError, upstreamRateLimited } from "../lib/errors.js";
 
 const BASE = "https://pro-api.coingecko.com/api/v3";
 const TIMEOUT_MS = 10_000;
@@ -17,7 +17,7 @@ export async function cgGet<T>(path: string, query: Record<string, string | numb
     logError("coingecko key missing");
     throw upstreamError();
   }
-  const qs = new URLSearchParams(Object.entries(query).map(([k, v]) => [k, String(v)]));
+  const qs = new URLSearchParams(Object.entries(query).map(([k, v]): [string, string] => [k, String(v)]));
   const url = `${BASE}${path}?${qs}`;
   for (let attempt = 0; ; attempt++) {
     const res = await fetchOnce(url, key);

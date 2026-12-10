@@ -1,4 +1,4 @@
-import { cgGet } from "./client";
+import { cgGet } from "./client.js";
 
 export interface RawTrade {
   id: string;

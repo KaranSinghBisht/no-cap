@@ -1,5 +1,5 @@
-import { cgGet } from "./client";
-import type { CgMulti, CgRef, CgResource } from "./types";
+import { cgGet } from "./client.js";
+import type { CgMulti, CgRef, CgResource } from "./types.js";
 
 const PREFIX = "solana_";
 

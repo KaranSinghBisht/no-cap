@@ -5,8 +5,8 @@ import {
   timingSafeEqual,
   verify as verifyEd25519,
 } from "node:crypto";
-import { AppError } from "./errors";
-import { base58Decode } from "./validate";
+import { AppError } from "./errors.js";
+import { base58Decode } from "./validate.js";
 
 export const STATEMENT =
   "Sign in to No Cap. This only proves you own this wallet. It costs nothing and moves no funds.";

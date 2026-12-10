@@ -1,5 +1,5 @@
-import { cgGet } from "./client";
-import type { CgMulti, CgRef, CgResource } from "./types";
+import { cgGet } from "./client.js";
+import type { CgMulti, CgRef, CgResource } from "./types.js";
 
 /** Pool dexes the Early Birds rule watches. These are the CoinGecko `relationships.dex.data.id` values. */
 const PUMP_DEXES = new Set(["pump-fun", "pumpswap"]);

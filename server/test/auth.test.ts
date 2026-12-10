@@ -1,6 +1,6 @@
 import { generateKeyPairSync, sign as signEd25519, type KeyObject } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "../src/app";
+import { createApp } from "../src/app.js";
 import {
   STATEMENT,
   buildMessage,
@@ -8,7 +8,7 @@ import {
   issueSessionToken,
   verifyNonce,
   verifySessionToken,
-} from "../src/lib/siws";
+} from "../src/lib/siws.js";
 
 const SECRET = "test-session-secret";
 const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";

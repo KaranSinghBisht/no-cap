@@ -1,5 +1,5 @@
 import type { MiddlewareHandler } from "hono";
-import { AppError } from "./errors";
+import { AppError } from "./errors.js";
 
 const WINDOW_MS = 60_000;
 const MAX_TRACKED = 10_000;

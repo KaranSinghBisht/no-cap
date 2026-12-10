@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "../src/app";
-import { issueSessionToken } from "../src/lib/siws";
-import { BONK, FAKE_KEY, USDC, json, mockFetch } from "./helpers";
+import { createApp } from "../src/app.js";
+import { issueSessionToken } from "../src/lib/siws.js";
+import { BONK, FAKE_KEY, USDC, json, mockFetch } from "./helpers.js";
 
 const SECRET = "test-session-secret";
 const USDT = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB";

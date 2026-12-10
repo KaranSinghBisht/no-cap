@@ -1,4 +1,4 @@
-import { badRequest } from "./errors";
+import { badRequest } from "./errors.js";
 
 const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 const MIN_MINUTE = Math.floor(Date.UTC(2021, 0, 1) / 60000);

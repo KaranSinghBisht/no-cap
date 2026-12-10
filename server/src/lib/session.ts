@@ -1,6 +1,6 @@
 import type { MiddlewareHandler } from "hono";
-import { unauthorized } from "./errors";
-import { requireSecret, verifySessionToken } from "./siws";
+import { unauthorized } from "./errors.js";
+import { requireSecret, verifySessionToken } from "./siws.js";
 
 export type SessionVariables = { Variables: { address: string } };
 

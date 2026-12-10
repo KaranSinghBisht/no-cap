@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "../src/app";
-import { clearSampleCache, refreshSample } from "../src/routes/sample";
-import { fetchCandidates, newBudget } from "../src/coingecko/newPools";
-import { FAKE_KEY, json, mockFetch } from "./helpers";
+import { createApp } from "../src/app.js";
+import { clearSampleCache, refreshSample } from "../src/routes/sample.js";
+import { fetchCandidates, newBudget } from "../src/coingecko/newPools.js";
+import { FAKE_KEY, json, mockFetch } from "./helpers.js";
 
 const MINUTE = 60;
 const nowSec = () => Math.floor(Date.now() / 1000);

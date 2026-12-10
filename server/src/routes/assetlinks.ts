@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { AppError } from "../lib/errors";
+import { AppError } from "../lib/errors.js";
 
 const HEX_BYTE = /^[0-9a-fA-F]{2}$/;
 

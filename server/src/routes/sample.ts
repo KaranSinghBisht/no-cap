@@ -6,10 +6,10 @@ import {
   newBudget,
   type Budget,
   type Candidate,
-} from "../coingecko/newPools";
-import type { Candle, CgOhlcv } from "../coingecko/types";
-import { TtlCache, cacheControl } from "../lib/cache";
-import { AppError } from "../lib/errors";
+} from "../coingecko/newPools.js";
+import type { Candle, CgOhlcv } from "../coingecko/types.js";
+import { TtlCache, cacheControl } from "../lib/cache.js";
+import { AppError } from "../lib/errors.js";
 
 const GROUP = {
   id: -9001,

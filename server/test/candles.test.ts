@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "../src/app";
-import { clearCandlesCache } from "../src/routes/candles";
-import { BONK, FAKE_KEY, json, mockFetch } from "./helpers";
+import { createApp } from "../src/app.js";
+import { clearCandlesCache } from "../src/routes/candles.js";
+import { BONK, FAKE_KEY, json, mockFetch } from "./helpers.js";
 
 const ohlcv = (rows: number[][]) => json({ data: { attributes: { ohlcv_list: rows } } });
 const row = (t: number) => [t, 1, 2, 0.5, 1.5, 100];

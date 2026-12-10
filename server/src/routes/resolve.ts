@@ -1,8 +1,8 @@
 import { Hono } from "hono";
-import { QUOTES } from "../coingecko/quotes";
-import { fetchPools, fetchTokens, type PoolInfo, type TokenInfo } from "../coingecko/resolve";
-import { TtlCache, cacheControl } from "../lib/cache";
-import { parseAddressList } from "../lib/validate";
+import { QUOTES } from "../coingecko/quotes.js";
+import { fetchPools, fetchTokens, type PoolInfo, type TokenInfo } from "../coingecko/resolve.js";
+import { TtlCache, cacheControl } from "../lib/cache.js";
+import { parseAddressList } from "../lib/validate.js";
 
 export type Kind = "token" | "pool" | "quote" | "unknown";
 
