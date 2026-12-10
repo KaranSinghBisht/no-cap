@@ -44,7 +44,7 @@ class YouGradedFlowTest {
         assertEquals(NOW.epochSecond - 90 * 86_400, auth.from)
         assertEquals(NOW.epochSecond, auth.to)
         assertEquals(
-            "Your 2 picks, sold a day later: \$20 in, \$40 back. Random coins of the same age: \$16.",
+            "Your 2 picks, sold a day later: \$20 in, \$40 back",
             done.summary!!.headline(),
         )
         assertEquals(listOf("AAA", "BBB"), done.rows.map { it.symbol })
@@ -69,7 +69,7 @@ class YouGradedFlowTest {
         val prices = PriceApi(fail = setOf(MINT_B))
         val done = grader(auth, prices).run("tok") { _, _ -> } as GradeOutcome.Done
         assertEquals(
-            "Your 1 pick, sold a day later: \$10 in, \$20 back. Random coins of the same age: \$8.",
+            "Your 1 pick, sold a day later: \$10 in, \$20 back",
             done.summary!!.headline(),
         )
         assertEquals(1, done.failed)

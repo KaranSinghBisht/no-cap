@@ -114,8 +114,20 @@ object Verdicts {
 
     /** Median at least [MID_MARGIN] above the median of each call's age-matched baseline median. No baseline means no evidence. */
     private fun beatsRandom(graded: List<GradedCall>, median: Double, baseline: Baseline, h: Horizon): Boolean {
-        val medians = graded.map { baseline.lookup(AgeBucket.of(it.age), h)?.median ?: return false }
-        return median >= median(medians) + MID_MARGIN - EPS
+        val random = typicalRandom(graded, baseline, h) ?: return false
+        return median >= random + MID_MARGIN - EPS
+    }
+
+    /**
+     * What $10 on a typical random coin became: the median of each graded call's age-matched baseline median.
+     * Null when nothing is graded at [horizon] or a call's age has no baseline entry.
+     * MID asks the typical call to beat this by a dollar, so screens that show a comparison show this number.
+     */
+    fun typicalRandom(calls: List<GradedCall>, baseline: Baseline, horizon: Horizon = Horizon.D1): Double? {
+        val graded = calls.filter { it.grade.horizons[horizon]?.state == GradeState.GRADED }
+        if (graded.isEmpty()) return null
+        val medians = graded.map { baseline.lookup(AgeBucket.of(it.age), horizon)?.median ?: return null }
+        return median(medians)
     }
 
     private fun median(xs: List<Double>): Double {

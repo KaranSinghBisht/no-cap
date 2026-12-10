@@ -71,7 +71,7 @@ class ReceiptDraftTest {
                 ),
             ),
         )
-        val summary = YouGradedSummary(2, 20.0, 17.4, null, Verdict.MID, Horizon.D1)
+        val summary = YouGradedSummary(2, 20.0, 17.4, 8.7, null, Verdict.MID, Horizon.D1)
         val draft = picksDraft(summary, rows)
         requireNotNull(draft)
         assertEquals("picks", draft.kind)

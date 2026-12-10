@@ -28,7 +28,7 @@ import com.no_cap.ui.common.LoudCard
 import com.no_cap.ui.common.VerdictStamp
 import com.no_cap.ui.common.shortMint
 import com.no_cap.ui.common.ZigzagCard
-import com.no_cap.ui.common.motion.compareBars
+import com.no_cap.ui.common.motion.typicalBars
 import com.no_cap.ui.groups.AttributionFooter
 import com.no_cap.ui.receipt.ReceiptAction
 import com.no_cap.ui.receipt.picksDraft
@@ -166,7 +166,7 @@ private fun Summary(outcome: GradeOutcome.Done, banner: SampleUi.Showing? = null
         SummaryText(outcome, whose, sample = banner != null)
         if (summary != null) {
             HeroMoney(summary.invested, summary.back, key, 0)
-            FillBars(compareBars(summary.invested, summary.back, summary.randomBack, whose), key, 0)
+            FillBars(typicalBars(summary.typical, summary.typicalRandom), key, 0)
         }
         if (banner != null) SampleRule(banner)
     }
@@ -179,7 +179,8 @@ private fun SummaryText(outcome: GradeOutcome.Done, whose: String, sample: Boole
         Text("Couldn't price these picks.", style = WalletStyle.bodyStyle())
     } else {
         Text(WalletStyle.verdictLabel(summary.verdict) + " (verdict by No Cap)", style = WalletStyle.nameStyle())
-        Text(summary.headline(whose), style = WalletStyle.bodyStyle())
+        Text(summary.headline(whose) + ".", style = WalletStyle.bodyStyle())
+        Text(summary.typicalLine(), style = WalletStyle.smallStyle())
     }
     WalletStyle.failedLine(outcome.failed)?.let {
         Text(it, color = NoCapColors.redInk, style = WalletStyle.smallStyle())

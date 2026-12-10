@@ -45,9 +45,11 @@ class TickerCopyTest {
         assertEquals("12/37", bars[0].value)
         assertEquals("Still up a day later", bars[1].label)
         assertEquals("7/37", bars[1].value)
-        val compared = compareBars(230.0, 171.0, 152.0)
-        assertEquals(74, compared[0].count)
-        assertEquals(66, compared[1].count)
-        assertEquals("$171", compared[0].value)
+        val compared = typicalBars(7.0, 8.25)
+        assertEquals(70, compared[0].count)
+        assertEquals(83, compared[1].count)
+        assertEquals("$7.00", compared[0].value)
+        assertEquals("$8.25", compared[1].value)
+        assertEquals(1, typicalBars(7.0, null).size)
     }
 }

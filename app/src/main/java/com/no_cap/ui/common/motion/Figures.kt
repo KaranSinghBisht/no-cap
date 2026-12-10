@@ -63,13 +63,21 @@ fun bragBars(doubled: Int, up: Int, total: Int, horizon: Horizon): List<BarFigur
     )
 }
 
-/** Wallet bars: your result against random coins, each as a share of the stake. */
-fun compareBars(invested: Double, back: Double, randomBack: Double?, whose: String = "Your"): List<BarFigure> {
-    val stake = if (invested.isFinite() && invested > 0.0) invested else 0.0
-    val yours = BarFigure("$whose picks", moneyWhole(back), shareCount(back, stake), 100)
-    if (randomBack == null) return listOf(yours)
-    return listOf(yours, BarFigure("Random coins of the same age", moneyWhole(randomBack), shareCount(randomBack, stake), 100))
+/**
+ * Wallet bars: what $10 on a typical pick became, against a typical random coin of the same age.
+ * These are the two numbers the verdict compares. A full bar is the $10 that went in.
+ */
+fun typicalBars(typical: Double, typicalRandom: Double?): List<BarFigure> {
+    val pick = BarFigure("A typical pick", moneyCents(typical), shareCount(typical, TYPICAL_STAKE), 100)
+    if (typicalRandom == null) return listOf(pick)
+    val random = BarFigure("A typical random coin", moneyCents(typicalRandom), shareCount(typicalRandom, TYPICAL_STAKE), 100)
+    return listOf(pick, random)
 }
+
+private const val TYPICAL_STAKE = 10.0
+
+private fun moneyCents(amount: Double): String =
+    if (amount.isFinite()) String.format(java.util.Locale.US, "$%.2f", amount) else "$0.00"
 
 fun capRest(verdictName: String): CapPose = when (verdictName) {
     "NO_CAP" -> CapPose(xDp = 25f, yDp = -14f, rotation = 40f)
