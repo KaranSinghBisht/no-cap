@@ -24,4 +24,4 @@ If `../docs/` exists, read `../AGENTS.md` first, then `../docs/DECISIONS.md`, `.
 Small files (200 to 400 lines, 800 at most), functions under 50 lines, errors handled explicitly, no debug logging in committed code. Organise by feature, not by type.
 
 ## Build
-See `README.md`. Keep its commands current when they change.
+See `docs/DEVELOPMENT.md`. Keep its commands current when they change. `README.md` is for judges and users: every claim in it must be true in the code.

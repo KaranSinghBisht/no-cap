@@ -1,67 +1,115 @@
 # No Cap
 
-Grades the coin calls in your Telegram groups with CoinGecko prices, and shows what following them cost you. A native Android app for the Solana Seeker.
+**Every call channel says its calls print. No Cap checks.**
 
-Status: in development. Made from the official `kotlin-compose-minimal` template (`npx solana-mobile@latest create`).
+No Cap is a native Android app for the Solana Seeker. It reads the Telegram call groups you follow, on your phone, finds every coin they called, and grades each call with CoinGecko prices. One line per group:
 
-## Build on macOS (Apple Silicon)
-Checked Wed Dec 9, 2026.
+> **$10 on each of 138 calls, sold a day later: $1,380 in, $1,267 back. CAP.**
+> 50 of 138 calls doubled at some point. 46 were still up a day later.
 
-| Need | How |
+That gap is the whole product. A channel can truthfully post "another 2x" all day and still lose its followers money.
+
+**Install:** the signed APK is on the [latest release](../../releases/latest). You also need a wallet: a Seeker has one, and on an emulator the [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases/tag/v2.2.1) (`fakewallet-v1-release.apk`) works.
+
+## What it does
+- **Grades groups.** Pick up to five of your Telegram groups, or type any public channel's @name (nothing is joined). Each gets a record, a verdict and the bragging check.
+- **Shows every call.** A chart with the post marked, the entry one minute later, and what $10 became after an hour, a day and a week.
+- **Alerts with the record.** A notification for a new call carries the group's record, so you read "their calls, sold a day later: $10 → $6.20" before you buy.
+- **Grades you.** Sign in with your wallet and your own buys are graded by the same rule, next to what following the groups cost you.
+- **Stamps it on Solana.** A graded result becomes a memo your wallet signs. Our server pays the network fee, so a wallet with no SOL can do it.
+- **Makes it shareable.** A receipt card with a foil seal that moves when you tilt the phone, shared as a picture.
+
+## Try it in two minutes
+1. Install the APK and open it. Three **sample groups** are already graded (see "Sample groups" below for what they are).
+2. Tap a group, then a call, to see the chart and the three prices.
+3. Open **Wallet**, tap **Connect with Seeker** and approve the one sign-in prompt. It proves the wallet is yours and moves no funds.
+4. Back on a group's page, tap **STAMP IT ON SOLANA** and approve. The stamp shows the signature and a VIEW button that opens it in an explorer.
+5. Tap **SHARE THE RECEIPT** and tilt the phone.
+6. With your own Telegram account: **GRADE YOUR OWN GROUPS**, log in, then pick groups or check a public channel by @name.
+
+## Why it only makes sense on a phone
+- The calls arrive on your phone, in Telegram. The grade belongs next to them, as a notification, at the moment you decide.
+- Telegram is read **on the device** with Telegram's own library (TDLib) and your own login. That is what keeps your messages private: they never go to a server.
+- The wallet is on the phone. Sign-in and the stamp are each one tap in the wallet app.
+- The share card uses the motion sensor.
+
+## How the CoinGecko API is used
+CoinGecko's on-chain data is the grader. Every number in the app comes from it. The key stays on our server (`server/`); the app never sees it.
+
+| Endpoint | What it gives the app |
 |---|---|
-| JDK 21 (the Gradle daemon asks for it) | `brew install openjdk@21` |
-| Android SDK | `brew install --cask android-commandlinetools`, then `sdkmanager --install "platform-tools" "emulator" "platforms;android-37.0" "build-tools;37.0.0" "system-images;android-35;google_apis;arm64-v8a"` |
+| `/onchain/networks/solana/tokens/multi/{addresses}` | Turns the addresses found in posts into coins: symbol, name, logo, liquidity, age |
+| `/onchain/networks/solana/pools/multi/{addresses}` | The same for links that point at a pool instead of a coin |
+| `/onchain/networks/solana/tokens/{mint}/ohlcv/minute` and `/hour` | The price one minute after a call, and an hour, a day and a week later; the peak; the last trade |
+| `/onchain/networks/solana/wallets/{wallet}/trades` | The signed-in wallet's buys, for You graded and What it cost you |
+| `/onchain/pools/megafilter` | New pools by age and volume: the live sample feed, the sample groups, and the random coins a group has to beat |
 
+The app credits CoinGecko wherever its data is shown. Verdicts (NO CAP, MID, CAP) are No Cap's own and are labelled so. Cached CoinGecko data is kept for at most 24 hours.
+
+## How Solana Mobile is used
+- Scaffolded with `npx solana-mobile@latest create` from the official `kotlin-compose-minimal` template. Kotlin and Jetpack Compose, no web view.
+- **Seeker Connect 0.2.0** (Mobile Wallet Adapter) for every wallet action:
+  - **Sign-In With Solana** in one prompt (`signIn`). The wallet checks the app against our domain's `/.well-known/assetlinks.json` and shows "Verification successful". The server then checks the signature, the domain and a one-time nonce.
+  - **Signing a transaction** (`signTransactions`) for the on-chain stamp. The transaction is one Memo instruction with the wallet as its signer. Our fee payer pays, and the server refuses to sign anything it didn't build itself.
+- **Seeker Genesis Token and SKR.** After sign-in the server checks the wallet for a Seeker Genesis Token with Solana Mobile's `@solana-mobile/skr-genesis-token` package and reads its SKR balance. Holders get a badge in the Wallet tab and a sticker on the share card.
+- A listing kit for the Solana dApp Store is in [`store/listing.md`](store/listing.md).
+
+## How a call is graded
+The rules are fixed and the same for everyone. No model reads anything.
+
+- **A call** is the first time a group posts a coin's address in 30 days. A post with more than three coins is a list, not a call. At most 150 calls per group.
+- **Entry:** the first price in the minute after the post. You couldn't have bought earlier.
+- **Value:** $10 at entry, sold at the price an hour, a day and a week later.
+- **Random coins:** the same grader run on 75 random tokens in each age band (under an hour old, under a day, under a week, older). That is the bar for MID.
+- **Dead coins:** if trading stopped more than six hours before the sale time, the sale is priced against the pool's remaining liquidity, so a dead chart isn't counted at its last lucky price.
+- **Verdict**, on the day-later result:
+  - **TOO FEW:** under 10 graded calls.
+  - **NO CAP:** you got back at least what you put in.
+  - **MID:** you lost money, but the typical call beat random coins of the same age by a dollar or more.
+  - **CAP:** everything else.
+- A feed that posts thousands of times a day has nothing a day old inside the posts we read, so it is judged an hour after each call, and the card says so.
+- **Bragging check:** how many calls doubled at some point within a week, against how many were still up at the sale time.
+
+The grader is plain Kotlin in [`core/`](core/), with its tests. An independent script recomputed 99 of 99 stored grades from raw candles and matched.
+
+## Sample groups
+The app ships with three groups labelled **(sample)** so it has something to show before you log in to Telegram. They are not real groups, people or messages. Each one's posts were written by a stated rule over real CoinGecko price history, and the rule is on the group's page. For example, Early Birds "calls" a new pump.fun token the minute its volume passes $10,000 in its first hour. The prices and the grades are real. Their first-screen grades are bundled with the app and refresh from the server.
+
+## Privacy and security
+- **Telegram messages never leave your phone.** To price a call the server receives a coin address and a minute, nothing else. No message text, sender or phone number is sent, and none is stored on the phone either. A group's name leaves the phone only when you stamp or share its result yourself.
+- Telegram is used read-only. The app never joins, posts, reacts or marks anything as read.
+- **No API key in the app.** The CoinGecko key and the fee payer key live only in the server's environment. Nothing secret is compiled into the APK: Telegram's app ID, which TDLib needs on the device, is fetched when you connect. CI scans the repo and every APK ([`scripts/scan-secrets.sh`](scripts/scan-secrets.sh)).
+- A stamp is public and permanent, and the app says so before you sign: the group's name, the numbers and your wallet address.
+- No AI in the app, and none reads Telegram data.
+
+## Honest limits
+- Coins CoinGecko no longer lists can't be graded. They are counted, not hidden.
+- A read covers the newest 3,000 posts or 90 days, whichever comes first.
+- Alerts run on a 15-minute check and today cover the live sample feed. Your own groups are graded when you open the app.
+- The APK is arm64 only, which is what a Seeker is.
+- A grade is arithmetic on past prices. It isn't advice, and a good record doesn't promise the next call.
+
+## Build it yourself
 ```sh
 export JAVA_HOME=$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
-echo "sdk.dir=$ANDROID_HOME" > local.properties      # gitignored
-./gradlew :app:assembleDebug                         # app/build/outputs/apk/debug/app-debug.apk
+echo "sdk.dir=$ANDROID_HOME" > local.properties
+./gradlew :core:test :tools:test :app:testDebugUnitTest :app:assembleDebug
+
+cd server && cp .env.example .env    # fill in your own keys
+npm install && npm test && ENV_FILE=.env npm start
 ```
+The full setup (emulator, Fake Wallet, building TDLib, CI, release signing) is in [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md). The server's routes and environment variables are in [`server/README.md`](server/README.md) and [`server/.env.example`](server/.env.example).
 
-## Emulator and the Fake Wallet
-```sh
-echo no | avdmanager create avd -n nocap_api35 -k "system-images;android-35;google_apis;arm64-v8a" -d pixel_7
-$ANDROID_HOME/emulator/emulator -avd nocap_api35 -no-boot-anim -no-snapshot-save &
-gh release download v2.2.1 -R solana-mobile/mobile-wallet-adapter -p fakewallet-v1-release.apk
-adb install -r fakewallet-v1-release.apk          # sha256 ba0b09ef…a088af, matches GitHub's digest
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-```
-Connect → Fake Wallet "Authorize" → Sign message → "Authorize" gives a signature (checked Dec 9). The wallet shows "Verification failed" for the app's identity until our domain serves `/.well-known/assetlinks.json`.
+| Part | What it is |
+|---|---|
+| `app/` | The Android app: Compose UI, wallet, alerts, local cache |
+| `core/` | Extracting coins from posts, building calls, grading, verdicts, matching trades. Plain Kotlin |
+| `telegram/` | TDLib behind one small interface |
+| `server/` | TypeScript on Vercel: the CoinGecko proxy, sign-in, receipts, Seeker checks |
+| `tools/` | Makes the sample groups, the random baseline and the first-run snapshot |
 
-## TDLib (Telegram's library)
-Built from Telegram's source with Telegram's own scripts, for arm64-v8a only: `scripts/build-tdlib.sh` (TDLib 1.8.72, commit `13dc0eb1222c`, NDK 28.2.13676358, about 10 minutes on an M-series Mac). It copies `libtdjni.so` into `telegram/src/main/jniLibs/arm64-v8a/` and `Client.java` and `TdApi.java` into `telegram/src/main/java/org/drinkless/tdlib/`. Extra tools: `brew install php`, and `ndk;28.2.13676358`, `cmake;3.22.1`, `platforms;android-34` from `sdkmanager`.
+## Credits
+Price and market data provided by [CoinGecko](https://www.coingecko.com). Built for the Solana Seeker with Solana Mobile's Seeker Connect. Telegram access through [TDLib](https://github.com/tdlib/td) (Boost Software License). Fonts: Archivo and Chivo Mono (SIL Open Font License). Licences are in [`licenses/`](licenses/).
 
-Debug builds use Telegram's **test servers** only. Put a test app ID and hash in `local.properties` (gitignored) as `tdlib.testApiId` and `tdlib.testApiHash`; TDLib's public example values work for this. In the debug app, "Start Telegram test" shows the TDLib version, whether the test server answered, and the login step (checked Dec 9: "TDLib 1.8.72 · test server reached · waiting for a phone number"). Use throwaway test numbers (`99966XYYYY`) only, never a real account.
-
-## CI and releases
-
-Two GitHub Actions workflows run in this repo, both pinned to major action versions and limited to the least permissions (`contents: read`).
-
-- `.github/workflows/check.yml` (on push and pull request): on `ubuntu-latest` with Temurin 21, runs `./gradlew :core:test :tools:test :app:testDebugUnitTest :app:assembleDebug`, then `scripts/scan-secrets.sh app/build/outputs/apk/debug/app-debug.apk` (with `COINGECKO_API_KEY` in its env so CI proves the real key is absent). A second job typechecks and tests the server (`npm ci`, `npm run typecheck`, `npm test`) on Node 22.
-- `.github/workflows/release.yml` (on tags `v*`): builds `:app:assembleRelease` with `-Pnocap.apiBase=${{ vars.NOCAP_API_BASE }}`, signs it, scans the release APK, and publishes a GitHub release with the APK attached as `no-cap-<tag>.apk`.
-
-### Secret scan
-
-`scripts/scan-secrets.sh [apk ...]` exits 1 if it finds, in any git-tracked file or any file inside each APK: a CoinGecko key (`CG-…`), an `x-cg-pro-api-key` header value, a PEM private key, a Solana keypair JSON (an array of 64 numbers 0–255), a tracked `.env`/`.env.*` file (other than `.env.example`), or — when `COINGECKO_API_KEY` is set — that key's exact value. It prints only `<file>: <rule>`, never the matched text.
-
-```sh
-scripts/scan-secrets.sh app/build/outputs/apk/debug/app-debug.apk
-```
-
-### Release signing
-
-Release signing comes from the environment, never from a file in the repo. `app/build.gradle.kts` applies the `release` signing config only when all four variables are set, so local `./gradlew :app:assembleRelease` still works unsigned:
-
-- `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`
-
-The release workflow decodes the `ANDROID_KEYSTORE_BASE64` secret to a temp file and passes the other three from secrets.
-
-| Name | Kind | What it holds |
-|---|---|---|
-| `COINGECKO_API_KEY` | secret | the CoinGecko key, passed to the scan to prove it never appears |
-| `ANDROID_KEYSTORE_BASE64` | secret | base64 of the release keystore |
-| `ANDROID_KEYSTORE_PASSWORD` | secret | keystore password |
-| `ANDROID_KEY_ALIAS` | secret | key alias |
-| `ANDROID_KEY_PASSWORD` | secret | key password |
-| `NOCAP_API_BASE` | variable | release `API_BASE` (e.g. `https://…`) |
+No Cap is not affiliated with Telegram, CoinGecko, Solana Mobile or any channel it grades.
