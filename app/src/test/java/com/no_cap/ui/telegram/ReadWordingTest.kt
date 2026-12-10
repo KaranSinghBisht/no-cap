@@ -50,7 +50,7 @@ class ReadWordingTest {
             postsWithAddress = 400,
         )
         val page = postsReadLine(report(read).copy(calls = emptyList()))
-        assertEquals("Read 1,200 posts since Dec 6 · 400 with a coin address · 0 calls graded", page)
+        assertEquals("Read 1,200 posts since Dec 6 · 400 with a coin address · 0 calls found", page)
         assertEquals("12 calls · sold a day later · since Dec 6", callsLine(12, Horizon.D1, coveredSince(read)))
         assertEquals("No calls found since Dec 6.", noCallsFoundLine(read))
         assertFalse(page.contains("90"))

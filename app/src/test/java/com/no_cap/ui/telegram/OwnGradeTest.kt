@@ -114,7 +114,7 @@ class OwnGradeTest {
             read = ReadFacts(412, 96, 80, 58, 0, emptyList()),
         )
         assertNull(ownGroupNote(report))
-        assertEquals("Read 412 posts · 96 with a coin address · 58 calls graded", postsReadLine(report))
+        assertEquals("Read 412 posts · 96 with a coin address · 58 calls found", postsReadLine(report))
     }
 
     private fun bare(

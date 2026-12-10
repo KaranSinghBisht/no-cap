@@ -43,7 +43,7 @@ fun postsReadLine(report: GroupReport): String {
     val posts = if (read.posts == 1) "1 post" else "${groupedCount(read.posts)} posts"
     val since = coveredSince(read)?.let { " since $it" }.orEmpty()
     val graded = report.calls.size
-    val calls = if (graded == 1) "1 call graded" else "${groupedCount(graded)} calls graded"
+    val calls = if (graded == 1) "1 call found" else "${groupedCount(graded)} calls found"
     val base = "Read $posts$since · ${groupedCount(read.postsWithAddress)} with a coin address · $calls"
     return appendBot(base, read)
 }
