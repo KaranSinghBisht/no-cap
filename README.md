@@ -1,5 +1,7 @@
 # No Cap
 
+![No Cap: every call channel says its calls print. No Cap checks.](store/banner-1200x600.png)
+
 **Every call channel says its calls print. No Cap checks.**
 
 No Cap is a native Android app for the Solana Seeker. It reads the Telegram call groups you follow, on your phone, finds every coin they called, and grades each call with CoinGecko prices. One line per group:
@@ -10,6 +12,16 @@ No Cap is a native Android app for the Solana Seeker. It reads the Telegram call
 That gap is the whole product. A channel can truthfully post "another 2x" all day and still lose its followers money.
 
 **Install:** the signed APK is on the [latest release](../../releases/latest). You also need a wallet: a Seeker has one, and on an emulator the [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases/tag/v2.2.1) (`fakewallet-v1-release.apk`) works.
+
+<p>
+  <img src="store/screenshots/1.png" width="19%" alt="Groups, graded: $10 on every call and what came back">
+  <img src="store/screenshots/2.png" width="19%" alt="One call: a chart and three prices">
+  <img src="store/screenshots/3.png" width="19%" alt="A result stamped on Solana">
+  <img src="store/screenshots/4.png" width="19%" alt="The share card with its foil seal">
+  <img src="store/screenshots/5.png" width="19%" alt="A wallet's own buys graded by the same rule">
+</p>
+
+Every picture is the real app (the release build, Dec 10, 2026). The frames and captions around them are drawn; the screens are not.
 
 ## What it does
 - **Grades groups.** Pick up to five of your Telegram groups, or type any public channel's @name (nothing is joined). Each gets a record, a verdict and the bragging check.
@@ -23,6 +35,7 @@ That gap is the whole product. A channel can truthfully post "another 2x" all da
 1. Install the APK and open it. Three **sample groups** are already graded (see "Sample groups" below for what they are).
 2. Tap a group, then a call, to see the chart and the three prices.
 3. Open **Wallet**, tap **Connect with Seeker** and approve the one sign-in prompt. It proves the wallet is yours and moves no funds.
+   The Fake Wallet has never bought anything, so tap **Grade my picks**, then **SEE A SAMPLE WALLET**: a real wallet picked by a stated rule, graded exactly like yours would be.
 4. Back on a group's page, tap **STAMP IT ON SOLANA** and approve. The stamp shows the signature and a VIEW button that opens it in an explorer.
 5. Tap **SHARE THE RECEIPT** and tilt the phone.
 6. With your own Telegram account: **GRADE YOUR OWN GROUPS**, log in, then pick groups or check a public channel by @name.
@@ -43,6 +56,7 @@ CoinGecko's on-chain data is the grader. Every number in the app comes from it. 
 | `/onchain/networks/solana/tokens/{mint}/ohlcv/minute` and `/hour` | The price one minute after a call, and an hour, a day and a week later; the peak; the last trade |
 | `/onchain/networks/solana/wallets/{wallet}/trades` | The signed-in wallet's buys, for You graded and What it cost you |
 | `/onchain/pools/megafilter` | New pools by age and volume: the live sample feed, the sample groups, and the random coins a group has to beat |
+| `/onchain/networks/solana/trending_pools` and `/onchain/networks/solana/pools/{pool}/trades` | The sample wallet: a real wallet picked by a stated rule from the trending pools' recent buyers |
 
 The app credits CoinGecko wherever its data is shown. Verdicts (NO CAP, MID, CAP) are No Cap's own and are labelled so. Cached CoinGecko data is kept for at most 24 hours.
 

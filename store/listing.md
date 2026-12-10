@@ -37,7 +37,7 @@ First release: grade Telegram call groups and public channels with CoinGecko pri
 |---|---|---|
 | App icon | 512 x 512 px, a background colour, no transparency | `store/icon-512.png` |
 | Banner | 1200 x 600 px | `store/banner-1200x600.png` |
-| Screenshots | 4 to 8, all the same size, portrait 9:16, 1080 px wide or more, JPG/PNG/WebP up to 3 MB each | `store/screenshots/` |
+| Screenshots | 4 to 8, all the same size, portrait 9:16, 1080 px wide or more, JPG/PNG/WebP up to 3 MB each | `store/screenshots/1.png` to `5.png` (1080 x 1920, under 400 KB each) |
 | Preview video (optional, counts as a screenshot) | 1920 x 1080 `.mp4`, up to 30 MB | the demo film, cut to fit |
 
 Every screenshot is the real app. Sample groups are labelled as samples in the app itself.
