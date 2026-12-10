@@ -126,4 +126,36 @@ class VerdictsTest {
         assertEquals(10, v.summary.n)
         assertEquals("\$10 on each of 10 calls, sold a week later: \$100 in, \$40 back", v.headline())
     }
+
+    private fun aged(hourGraded: Boolean, dayGraded: Boolean) = GradedCall(
+        GradeResult(
+            GradeState.GRADED,
+            horizons = mapOf(
+                Horizon.H1 to HorizonGrade(if (hourGraded) GradeState.GRADED else GradeState.TOO_NEW, 9.0, 9.0),
+                Horizon.D1 to HorizonGrade(if (dayGraded) GradeState.GRADED else GradeState.TOO_NEW, 7.0, 7.0),
+            ),
+        ),
+        null,
+    )
+
+    @Test
+    fun `the headline is a day later when 10 calls are a day old`() {
+        val calls = List(10) { aged(hourGraded = true, dayGraded = true) } + List(50) { aged(true, false) }
+        assertEquals(Horizon.D1, Verdicts.headlineHorizon(calls))
+    }
+
+    @Test
+    fun `a busy new feed is judged an hour later, from 10 hour-old calls`() {
+        val nine = List(9) { aged(true, true) }
+        assertEquals(Horizon.H1, Verdicts.headlineHorizon(nine + aged(true, false)))
+        assertEquals(Horizon.D1, Verdicts.headlineHorizon(List(9) { aged(true, false) }))
+        assertEquals(Horizon.D1, Verdicts.headlineHorizon(emptyList()))
+    }
+
+    @Test
+    fun `an hour-later verdict reads an hour later`() {
+        val calls = List(12) { aged(hourGraded = true, dayGraded = false) }
+        val v = Verdicts.judge(calls, baseline(0.0), Verdicts.headlineHorizon(calls))
+        assertEquals("\$10 on each of 12 calls, sold an hour later: \$120 in, \$108 back", v.headline())
+    }
 }

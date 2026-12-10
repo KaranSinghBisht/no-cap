@@ -13,6 +13,7 @@ import com.no_cap.data.baseline.BaselineParser
 import com.no_cap.data.sample.SampleSource
 import com.no_cap.data.store.LocalStore
 import com.no_cap.data.store.NoCapStore
+import com.no_cap.grading.GradePhase
 import com.no_cap.grading.GradingPipeline
 import com.no_cap.grading.GroupReport
 import com.no_cap.telegram.GroupInfo
@@ -41,7 +42,7 @@ import java.time.Instant
 
 sealed interface RowStatus {
     data object Waiting : RowStatus
-    data class Grading(val done: Int, val total: Int) : RowStatus
+    data class Grading(val done: Int, val total: Int, val phase: GradePhase = GradePhase.GRADING) : RowStatus
     data class Done(val report: GroupReport, val updatedAt: Instant) : RowStatus
     data class Failed(val message: String) : RowStatus
 }

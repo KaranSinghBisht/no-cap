@@ -4,19 +4,30 @@ import kotlinx.coroutines.delay
 import org.drinkless.tdlib.TdApi
 import java.util.concurrent.ConcurrentHashMap
 
+/** Whether a message is kept, and whether a bot sent it. */
+internal sealed interface PostDecision {
+    data object Drop : PostDecision
+    data class Keep(val fromBot: Boolean) : PostDecision
+}
+
 /**
- * Posts that are never calls: your own, messages from bots inside groups (buy bots, call trackers), and the
- * automatic copies a linked channel drops into its discussion group.
+ * Drops your own posts and the automatic copies a linked channel drops into its discussion group.
+ * A bot's post in a group is kept and marked. The grader decides, per group, whether that bot is the caller.
  */
 internal class PostFilter(private val client: TdClient) {
     private val bots = ConcurrentHashMap<Long, Boolean>()
 
-    suspend fun keep(message: TdApi.Message): Boolean {
-        if (message.isOutgoing) return false
+    suspend fun classify(message: TdApi.Message): PostDecision {
+        if (message.isOutgoing) return PostDecision.Drop
+        if (linkedChannelCopy(message)) return PostDecision.Drop
         val sender = message.senderId
-        if (sender is TdApi.MessageSenderChat && sender.chatId != message.chatId && message.forwardInfo != null) return false
-        if (sender is TdApi.MessageSenderUser && !message.isChannelPost && isBot(sender.userId)) return false
-        return true
+        val fromBot = sender is TdApi.MessageSenderUser && !message.isChannelPost && isBot(sender.userId)
+        return PostDecision.Keep(fromBot)
+    }
+
+    private fun linkedChannelCopy(message: TdApi.Message): Boolean {
+        val sender = message.senderId as? TdApi.MessageSenderChat ?: return false
+        return sender.chatId != message.chatId && message.forwardInfo != null
     }
 
     private suspend fun isBot(userId: Long): Boolean {

@@ -1,6 +1,7 @@
 package com.no_cap.data.api
 
 import com.no_cap.core.grade.CandleSet
+import kotlinx.coroutines.flow.StateFlow
 
 /** Server calls. Throws [ApiError]. */
 interface NoCapApi {
@@ -20,4 +21,9 @@ interface NoCapApi {
      * Not compiled into the app. Fakes that never connect use the default.
      */
     suspend fun telegramConfig(): TelegramCredentials = throw ApiError.NotConfigured()
+}
+
+/** True while this client is waiting out a price-server rate limit. */
+interface RateSignals {
+    val rateWaiting: StateFlow<Boolean>
 }

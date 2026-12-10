@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.no_cap.grading.GradePhase
 import com.no_cap.grading.GroupReport
 import com.no_cap.ui.common.CapAvatar
 import com.no_cap.ui.common.FillBars
@@ -30,6 +31,8 @@ import com.no_cap.ui.common.motion.bragBars
 import com.no_cap.ui.common.motion.callsLine
 import com.no_cap.ui.common.motion.initials
 import com.no_cap.ui.common.motion.splitSample
+import com.no_cap.ui.telegram.botNote
+import com.no_cap.ui.telegram.coveredSince
 import com.no_cap.ui.telegram.ownGroupNote
 import com.no_cap.ui.theme.NoCapColors
 import com.no_cap.ui.theme.NoCapDimens
@@ -80,7 +83,8 @@ private fun Graded(done: RowStatus.Done, motionKey: String, index: Int) {
     val report = done.report
     val summary = report.summary
     HeroMoney(summary.invested, summary.back, motionKey, index)
-    Text(callsLine(summary.n, summary.horizon), style = GroupsStyle.smallStyle())
+    Text(callsLine(summary.n, summary.horizon, coveredSince(report.read)), style = GroupsStyle.smallStyle())
+    botNote(report.read)?.let { Text(it, style = GroupsStyle.smallStyle()) }
     Text("BRAGGING CHECK", style = NoCapType.eyebrow)
     FillBars(bragBars(summary.doubledCount, summary.upCount, summary.n, summary.horizon), motionKey, index)
     if (report.failedCount > 0) {
@@ -127,16 +131,15 @@ private fun Status(row: GroupRow, onRetry: (Long) -> Unit) {
 
 @Composable
 private fun Progress(s: RowStatus.Grading) {
-    if (s.total == 0) {
-        Text("Reading posts", style = GroupsStyle.bodyStyle())
-        LinearProgressIndicator(Modifier.fillMaxWidth(), color = NoCapColors.ink, trackColor = NoCapColors.rule)
-    } else {
-        Text("Grading ${s.done} of ${s.total} calls", style = GroupsStyle.bodyStyle())
+    Text(gradingStatusLine(s.done, s.total, s.phase), style = GroupsStyle.bodyStyle())
+    if (s.total > 0 && s.phase != GradePhase.WAITING) {
         LinearProgressIndicator(
             progress = { s.done.toFloat() / s.total },
             modifier = Modifier.fillMaxWidth(),
             color = NoCapColors.ink,
             trackColor = NoCapColors.rule,
         )
+    } else {
+        LinearProgressIndicator(Modifier.fillMaxWidth(), color = NoCapColors.ink, trackColor = NoCapColors.rule)
     }
 }

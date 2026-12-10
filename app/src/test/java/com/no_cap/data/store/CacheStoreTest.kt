@@ -12,7 +12,9 @@ import com.no_cap.core.verdict.Verdict
 import com.no_cap.data.api.ResolvedToken
 import com.no_cap.grading.CallReport
 import com.no_cap.grading.GroupReport
+import com.no_cap.grading.ReadFacts
 import com.no_cap.telegram.GroupInfo
+import com.no_cap.telegram.ReadStop
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -139,6 +141,20 @@ class CacheStoreTest {
         assertFalse(text.contains("\"hour\""))
         val reopened = NoCapStore(LocalStore(open.root))
         assertEquals(graded(ENTRY, 3.5), reopened.grade(MINT, MINUTE, at.plus(Duration.ofDays(10))))
+    }
+
+    @Test fun aCappedBotFeedSurvivesANewStore() = test { open ->
+        val at = Instant.parse("2026-12-10T00:00:00Z")
+        val oldest = Instant.parse("2026-12-06T00:00:00Z")
+        val saved = report().copy(
+            read = ReadFacts(
+                12, 10, 10, 10, 0, emptyList(),
+                newestAt = at, messagesSeen = 3000, stop = ReadStop.CAP,
+                oldestAt = oldest, botFeed = true,
+            ),
+        )
+        open.store.saveReport(saved, at)
+        assertEquals(saved, NoCapStore(LocalStore(open.root)).report(-5)?.report)
     }
 
     @Test fun reportSurvivesANewStore() = test { open ->

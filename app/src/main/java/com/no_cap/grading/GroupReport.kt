@@ -45,6 +45,12 @@ data class ReadFacts(
     val messagesSeen: Int = 0,
     /** Why reading stopped. Null for a source that does not record it. */
     val stop: ReadStop? = null,
+    /** Oldest message counted when [stop] is [ReadStop.CAP]. */
+    val oldestAt: Instant? = null,
+    /** The caller in this group is a bot, so its posts were graded with the rest. */
+    val botFeed: Boolean = false,
+    /** Bot posts left out because this group is not a bot feed. */
+    val ignoredBotPosts: Int = 0,
 )
 
 /** The result for one group. */
@@ -64,8 +70,14 @@ data class GroupReport(
     val failedCount: Int get() = calls.count { it.failed }
 }
 
+/** What the progress line is counting. [WAITING] replaces the others until the price server answers. */
+enum class GradePhase { RESOLVING, WAITING, GRADING }
+
 sealed interface GradingEvent {
-    /** [done] of [total] calls graded. [total] is 0 until the calls are known. */
-    data class Progress(val done: Int, val total: Int) : GradingEvent
+    /**
+     * [done] of [total]. Calls when [phase] is [GradePhase.GRADING], addresses when it is [GradePhase.RESOLVING].
+     * [total] is 0 while posts are still being read.
+     */
+    data class Progress(val done: Int, val total: Int, val phase: GradePhase = GradePhase.GRADING) : GradingEvent
     data class Finished(val report: GroupReport) : GradingEvent
 }

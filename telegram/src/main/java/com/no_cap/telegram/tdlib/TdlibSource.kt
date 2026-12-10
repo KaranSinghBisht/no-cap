@@ -105,8 +105,13 @@ class TdlibSource(private val config: TdlibConfig) : MessageSource {
     override fun historyScan(groupId: Long): HistoryScan? = scans[groupId]
 
     override fun live(groupIds: Set<Long>): Flow<RawPost> = newMessages
-        .filter { it.chatId in groupIds && filter.keep(it) }
-        .mapNotNull { PostMapper.toRawPost(it) }
+        .filter { it.chatId in groupIds }
+        .mapNotNull { message ->
+            when (val decision = filter.classify(message)) {
+                PostDecision.Drop -> null
+                is PostDecision.Keep -> PostMapper.toRawPost(message, decision.fromBot)
+            }
+        }
 
     override suspend fun disconnect() {
         attempt { client.send(TdApi.LogOut()) }

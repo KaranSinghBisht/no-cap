@@ -65,11 +65,15 @@ enum class ReadStop {
     END,
 }
 
-/** What a history read saw. Counts and one date: never message text. */
+/**
+ * What a history read saw. Counts and dates: never message text.
+ * [oldestAt] is the oldest message counted, and only when [stop] is [ReadStop.CAP].
+ */
 data class HistoryScan(
     val newestAt: Instant?,
     val messagesSeen: Int,
     val stop: ReadStop,
+    val oldestAt: Instant? = null,
 )
 
 /** One post, reduced to what the extractor needs. Never stored and never sent off the phone. */
@@ -81,4 +85,6 @@ data class RawPost(
     val text: String,
     val links: List<String>,
     val codeSpans: List<String>,
+    /** A bot sent this inside a group. The grader decides later whether those posts are calls. */
+    val fromBot: Boolean = false,
 )

@@ -8,7 +8,9 @@ import com.no_cap.grading.GroupReport
 import com.no_cap.grading.ReadFacts
 import com.no_cap.telegram.GroupInfo
 import com.no_cap.telegram.ReadStop
+import com.no_cap.ui.common.motion.callsLine
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -28,16 +30,64 @@ class ReadWordingTest {
             readFactsLine(ended, now),
         )
 
-        val capped = facts(3000, 3000, "2026-12-01T00:00:00Z", ReadStop.CAP)
+        val capped = facts(3000, 3000, "2026-12-10T00:00:00Z", ReadStop.CAP).copy(
+            oldestAt = Instant.parse("2026-12-06T00:00:00Z"),
+        )
         val capLine = readFactsLine(capped, now)
-        assertTrue(capLine.contains("3,000"))
-        assertTrue(capLine.contains("Reading stopped at the 3,000-post cap."))
+        assertEquals("Read the newest 3,000 posts (back to Dec 6).", capLine)
+        assertFalse(capLine.contains("90"))
 
         val aged = facts(2, 40, "2026-12-01T00:00:00Z", ReadStop.AGE)
         assertTrue(readFactsLine(aged, now).endsWith("Reading stopped at 90 days back."))
 
         val none = facts(0, 0, null, ReadStop.END)
         assertEquals("Telegram returned no messages, so there is nothing to grade.", readFactsLine(none, now))
+    }
+
+    @Test fun aCappedGroupSaysSinceTheOldestPostAndNotNinetyDays() {
+        val read = facts(1200, 3000, "2026-12-10T00:00:00Z", ReadStop.CAP).copy(
+            oldestAt = Instant.parse("2026-12-06T00:00:00Z"),
+            postsWithAddress = 400,
+        )
+        val page = postsReadLine(report(read).copy(calls = emptyList()))
+        assertEquals("Read 1,200 posts since Dec 6 · 400 with a coin address · 0 calls graded", page)
+        assertEquals("12 calls · sold a day later · since Dec 6", callsLine(12, Horizon.D1, coveredSince(read)))
+        assertEquals("No calls found since Dec 6.", noCallsFoundLine(read))
+        assertFalse(page.contains("90"))
+        assertFalse(noCallsFoundLine(read).contains("90"))
+        val note = ownGroupNote(report(read))
+        assertEquals(
+            "Read the newest 3,000 posts (back to Dec 6). 400 had a coin address we could resolve.",
+            note,
+        )
+        assertFalse(note!!.contains("90"))
+    }
+
+    @Test fun aBotFeedSaysItsPostsAreGraded() {
+        val read = facts(40, 40, "2026-12-01T00:00:00Z", ReadStop.END).copy(botFeed = true)
+        val line = readFactsLine(read, now)
+        assertTrue(line.endsWith("Calls here are posted by a bot, so its posts are graded."))
+        assertTrue(postsReadLine(report(read)).endsWith("Calls here are posted by a bot, so its posts are graded."))
+    }
+
+    @Test fun ignoredBotPostsAreCounted() {
+        val read = facts(10, 222, "2026-12-01T00:00:00Z", ReadStop.END).copy(ignoredBotPosts = 212)
+        val line = readFactsLine(read, now)
+        assertTrue(line.endsWith("Ignored 212 posts by bots (buy bots and trackers)."))
+        assertTrue(postsReadLine(report(read)).endsWith("Ignored 212 posts by bots (buy bots and trackers)."))
+        val one = facts(1, 2, "2026-12-01T00:00:00Z", ReadStop.END).copy(ignoredBotPosts = 1)
+        assertTrue(readFactsLine(one, now).endsWith("Ignored 1 post by bots (buy bots and trackers)."))
+    }
+
+    @Test fun aCappedReadWithNothingToGradeDoesNotClaimNinetyDays() {
+        val read = facts(0, 3000, "2026-12-10T00:00:00Z", ReadStop.CAP).copy(
+            oldestAt = Instant.parse("2026-12-06T00:00:00Z"),
+            ignoredBotPosts = 212,
+        )
+        assertEquals(
+            "Read the newest 3,000 posts (back to Dec 6). Telegram returned 3,000 messages, and none of them is a post we can grade. Ignored 212 posts by bots (buy bots and trackers).",
+            readFactsLine(read, now),
+        )
     }
 
     private fun facts(posts: Int, seen: Int, at: String?, stop: ReadStop) = ReadFacts(

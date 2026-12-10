@@ -46,6 +46,8 @@ import com.no_cap.ui.common.motion.initials
 import com.no_cap.ui.common.motion.splitSample
 import com.no_cap.ui.common.shortMint
 import com.no_cap.ui.common.shownCoinName
+import com.no_cap.ui.telegram.coveredSince
+import com.no_cap.ui.telegram.noCallsFoundLine
 import com.no_cap.ui.telegram.ownGroupNote
 import com.no_cap.ui.telegram.postsReadLine
 import com.no_cap.ui.theme.NoCapColors
@@ -73,7 +75,7 @@ fun GroupDetailScreen(
         ) {
             item { Header(report, yours, note) }
             if (note == null && report.calls.isEmpty()) {
-                item { LoudCard { Text("No calls found in the last 90 days.", style = GroupsStyle.bodyStyle()) } }
+                item { LoudCard { Text(noCallsFoundLine(report.read), style = GroupsStyle.bodyStyle()) } }
             }
             items(report.calls.sortedByDescending { it.postedAt }, key = { it.mint + it.postedAt }) { call ->
                 CallRow(call) { onOpenCall(call) }
@@ -112,7 +114,7 @@ private fun Header(report: GroupReport, yours: Boolean, note: String?) {
 private fun GradedHeader(report: GroupReport, key: String) {
     val summary = report.summary
     HeroMoney(summary.invested, summary.back, key, 0)
-    Text(callsLine(summary.n, summary.horizon), style = GroupsStyle.smallStyle())
+    Text(callsLine(summary.n, summary.horizon, coveredSince(report.read)), style = GroupsStyle.smallStyle())
     FillBars(bragBars(summary.doubledCount, summary.upCount, summary.n, summary.horizon), key, 0)
     Text("Verdict by No Cap", style = GroupsStyle.smallStyle(), color = NoCapColors.text3)
     val rule = report.rule

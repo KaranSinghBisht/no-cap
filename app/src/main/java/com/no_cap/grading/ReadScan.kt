@@ -39,7 +39,12 @@ internal fun PostScan.finish(tokens: Map<String, ResolvedToken>): ReadFacts {
 
 internal fun ReadFacts.withHistory(scan: HistoryScan?): ReadFacts {
     if (scan == null) return this
-    return copy(newestAt = scan.newestAt, messagesSeen = scan.messagesSeen, stop = scan.stop)
+    return copy(
+        newestAt = scan.newestAt,
+        messagesSeen = scan.messagesSeen,
+        stop = scan.stop,
+        oldestAt = scan.oldestAt,
+    )
 }
 
 private fun topHosts(posts: List<Post>): List<HostCount> {

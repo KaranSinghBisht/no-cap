@@ -42,9 +42,10 @@ fun soldLater(horizon: Horizon): String = when (horizon) {
     Horizon.D7 -> "sold a week later"
 }
 
-fun callsLine(count: Int, horizon: Horizon): String {
+fun callsLine(count: Int, horizon: Horizon, since: String? = null): String {
     val calls = if (count == 1) "call" else "calls"
-    return "$count $calls · ${soldLater(horizon)}"
+    val window = if (since.isNullOrBlank()) "" else " · since $since"
+    return "$count $calls · ${soldLater(horizon)}$window"
 }
 
 fun stillUpLabel(horizon: Horizon): String = when (horizon) {

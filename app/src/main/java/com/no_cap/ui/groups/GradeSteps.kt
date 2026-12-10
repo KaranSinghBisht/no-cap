@@ -25,7 +25,7 @@ internal suspend fun gradeOwnChat(
         gradePicked(source, listOf(row.group), pipeline) { _, event ->
             if (epoch != liveEpoch()) return@gradePicked
             when (event) {
-                is GradingEvent.Progress -> if (!keep) setStatus(id, RowStatus.Grading(event.done, event.total))
+                is GradingEvent.Progress -> if (!keep) setStatus(id, RowStatus.Grading(event.done, event.total, event.phase))
                 is GradingEvent.Finished -> publish(id, event.report)
             }
         }
@@ -52,7 +52,7 @@ internal suspend fun gradeSampleChat(
     try {
         pipeline.run(source, row.group, row.rule).collect { event ->
             when (event) {
-                is GradingEvent.Progress -> if (!keep) setStatus(id, RowStatus.Grading(event.done, event.total))
+                is GradingEvent.Progress -> if (!keep) setStatus(id, RowStatus.Grading(event.done, event.total, event.phase))
                 is GradingEvent.Finished -> publish(id, event.report)
             }
         }

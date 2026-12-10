@@ -9,7 +9,7 @@ import java.time.Instant
 
 /**
  * Reads one chat from newest to oldest. Counts every message, not only text posts.
- * Does not open, join, or mark anything read.
+ * Does not open, join, or mark anything read. Bot posts are kept and marked.
  */
 internal class HistoryReader(private val client: TdClient, private val filter: PostFilter) {
     suspend fun read(
@@ -21,16 +21,18 @@ internal class HistoryReader(private val client: TdClient, private val filter: P
         var fromId = resumeFrom ?: 0L
         var seen = 0
         var newest: Instant? = null
+        var oldest: Instant? = null
         while (seen < MAX_MESSAGES) {
-            val messages = page(groupId, fromId) ?: return HistoryScan(newest, seen, ReadStop.END)
+            val messages = page(groupId, fromId) ?: return finished(newest, oldest, seen, ReadStop.END)
             if (newest == null) newest = Instant.ofEpochSecond(messages.first().date.toLong())
             val step = takePage(messages, since, seen, emit)
             seen = step.seen
-            if (step.reason != null) return HistoryScan(newest, seen, step.reason)
+            if (step.oldest != null) oldest = step.oldest
+            if (step.reason != null) return finished(newest, oldest, seen, step.reason)
             fromId = messages.last().id
             delay(PAGE_PAUSE_MS)
         }
-        return HistoryScan(newest, seen, ReadStop.CAP)
+        return finished(newest, oldest, seen, ReadStop.CAP)
     }
 
     private suspend fun page(groupId: Long, fromId: Long): List<TdApi.Message>? {
@@ -46,8 +48,9 @@ internal class HistoryReader(private val client: TdClient, private val filter: P
         emit: suspend (RawPost) -> Unit,
     ): Step {
         val cutoff = messages.indexOfFirst { it.date.toLong() < since.epochSecond }
-        if (cutoff == 0) return Step(if (seen == 0) messages.size else seen, ReadStop.AGE)
-        return emitWindow(if (cutoff < 0) messages else messages.subList(0, cutoff), seen, cutoff >= 0, emit)
+        if (cutoff == 0) return Step(if (seen == 0) messages.size else seen, ReadStop.AGE, null)
+        val window = if (cutoff < 0) messages else messages.subList(0, cutoff)
+        return emitWindow(window, seen, cutoff >= 0, emit)
     }
 
     private suspend fun emitWindow(
@@ -57,16 +60,32 @@ internal class HistoryReader(private val client: TdClient, private val filter: P
         emit: suspend (RawPost) -> Unit,
     ): Step {
         var count = seen
+        var oldest: Instant? = null
         for (message in messages) {
-            if (count >= MAX_MESSAGES) return Step(count, ReadStop.CAP)
+            if (count >= MAX_MESSAGES) return Step(count, ReadStop.CAP, oldest)
             count++
-            if (filter.keep(message)) PostMapper.toRawPost(message)?.let { emit(it) }
-            if (count >= MAX_MESSAGES) return Step(count, ReadStop.CAP)
+            oldest = Instant.ofEpochSecond(message.date.toLong())
+            emitKept(message, emit)
+            if (count >= MAX_MESSAGES) return Step(count, ReadStop.CAP, oldest)
         }
-        return Step(count, if (hitAge) ReadStop.AGE else null)
+        return Step(count, if (hitAge) ReadStop.AGE else null, oldest)
     }
 
-    private data class Step(val seen: Int, val reason: ReadStop?)
+    private suspend fun emitKept(message: TdApi.Message, emit: suspend (RawPost) -> Unit) {
+        when (val decision = filter.classify(message)) {
+            PostDecision.Drop -> Unit
+            is PostDecision.Keep -> PostMapper.toRawPost(message, decision.fromBot)?.let { emit(it) }
+        }
+    }
+
+    private fun finished(newest: Instant?, oldest: Instant?, seen: Int, stop: ReadStop) = HistoryScan(
+        newestAt = newest,
+        messagesSeen = seen,
+        stop = stop,
+        oldestAt = oldest.takeIf { stop == ReadStop.CAP },
+    )
+
+    private data class Step(val seen: Int, val reason: ReadStop?, val oldest: Instant?)
 
     private companion object {
         const val PAGE_SIZE = 100

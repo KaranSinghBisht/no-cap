@@ -87,8 +87,10 @@ class GradingPipelineTest {
         assertEquals(20.0, report.calls[0].d1.value!!, 1e-9)
         assertEquals(GradeState.GRADED, report.calls[0].state)
         val progress = events.filterIsInstance<GradingEvent.Progress>()
-        assertEquals(GradingEvent.Progress(0, 12), progress.first())
-        assertEquals(GradingEvent.Progress(12, 12), progress.last())
+        val grading = progress.filter { it.phase == GradePhase.GRADING }
+        assertEquals(GradingEvent.Progress(0, 12), grading.first())
+        assertEquals(GradingEvent.Progress(12, 12), grading.last())
+        assertTrue(progress.any { it.phase == GradePhase.RESOLVING && it.total == 12 })
     }
 
     @Test fun fewCallsAreTooFew() = runBlocking {

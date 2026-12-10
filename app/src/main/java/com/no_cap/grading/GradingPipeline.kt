@@ -3,7 +3,6 @@ package com.no_cap.grading
 import com.no_cap.core.calls.Call
 import com.no_cap.core.calls.CallBuilder
 import com.no_cap.core.calls.CallsResult
-import com.no_cap.core.extract.Post
 import com.no_cap.core.grade.GradeResult
 import com.no_cap.core.grade.GradeState
 import com.no_cap.core.grade.Grader
@@ -14,24 +13,24 @@ import com.no_cap.core.verdict.GradedCall
 import com.no_cap.core.verdict.Verdicts
 import com.no_cap.data.api.ApiError
 import com.no_cap.data.api.NoCapApi
+import com.no_cap.data.api.RateSignals
 import com.no_cap.data.api.ResolvedToken
 import com.no_cap.data.store.NoCacheFiles
 import com.no_cap.data.store.NoCapStore
 import com.no_cap.telegram.GroupInfo
 import com.no_cap.telegram.MessageSource
-import com.no_cap.telegram.RawPost
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.channels.ProducerScope
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import java.time.Duration
 import java.time.Instant
-import java.util.concurrent.atomic.AtomicInteger
 
 private const val HISTORY_DAYS = 90L
 private const val PARALLEL_CALLS = 4
@@ -47,19 +46,39 @@ class GradingPipeline(
     private val now: () -> Instant = Instant::now,
 ) {
     fun run(source: MessageSource, group: GroupInfo, rule: String?): Flow<GradingEvent> = channelFlow {
-        val since = now().minus(Duration.ofDays(HISTORY_DAYS))
-        val posts = source.history(group.id, since, null).toList().map(::toPost)
-        val scan = scanPosts(posts)
-        val tokens = resolveTokens(scan.addresses)
-        val built = CallBuilder.build(posts, tokens.mapValues { it.value.resolved })
-        val byMint = tokens.values.filter { it.resolved.mint != null }.associateBy { it.resolved.mint!! }
-        send(GradingEvent.Progress(0, built.calls.size))
-        val graded = gradeAll(built.calls, byMint)
-        val read = scan.finish(tokens).withHistory(source.historyScan(group.id))
-        send(GradingEvent.Finished(report(group, rule, built, graded, read)))
+        val progress = GradeProgress { send(it) }
+        val watch = (api as? RateSignals)?.rateWaiting?.let { flags ->
+            launch { flags.collect { waiting -> progress.setWaiting(waiting) } }
+        }
+        try {
+            val result = gradeGroup(source, group, rule, progress)
+            watch?.cancelAndJoin()
+            send(GradingEvent.Finished(result))
+        } finally {
+            watch?.cancel()
+        }
     }
 
-    private suspend fun resolveTokens(addresses: List<String>): Map<String, ResolvedToken> {
+    private suspend fun gradeGroup(
+        source: MessageSource,
+        group: GroupInfo,
+        rule: String?,
+        progress: GradeProgress,
+    ): GroupReport {
+        val since = now().minus(Duration.ofDays(HISTORY_DAYS))
+        val chosen = postsToGrade(source.history(group.id, since, null).toList())
+        val scan = scanPosts(chosen.posts)
+        val tokens = resolveTokens(scan.addresses, progress)
+        val built = CallBuilder.build(chosen.posts, tokens.mapValues { it.value.resolved })
+        val byMint = tokens.values.filter { it.resolved.mint != null }.associateBy { it.resolved.mint!! }
+        val graded = gradeAll(built.calls, byMint, progress)
+        val read = scan.finish(tokens)
+            .copy(botFeed = chosen.botFeed, ignoredBotPosts = chosen.ignoredBotPosts)
+            .withHistory(source.historyScan(group.id))
+        return report(group, rule, built, graded, read)
+    }
+
+    private suspend fun resolveTokens(addresses: List<String>, progress: GradeProgress): Map<String, ResolvedToken> {
         val found = LinkedHashMap<String, ResolvedToken>()
         val missing = ArrayList<String>()
         val atCheck = now()
@@ -68,7 +87,9 @@ class GradingPipeline(
             if (cached != null) found[address] = cached else missing += address
         }
         if (missing.isEmpty()) return found
-        val fetched = api.resolve(missing)
+        val fetched = resolveInBatches(missing, api::resolve) { done, total ->
+            progress.set(GradePhase.RESOLVING, done, total)
+        }
         val fetchedAt = now()
         for ((address, token) in fetched) {
             store.saveToken(address, token, fetchedAt)
@@ -77,14 +98,14 @@ class GradingPipeline(
         return found
     }
 
-    private suspend fun ProducerScope<GradingEvent>.gradeAll(calls: List<Call>, byMint: Map<String, ResolvedToken>): List<Graded> {
+    private suspend fun gradeAll(calls: List<Call>, byMint: Map<String, ResolvedToken>, progress: GradeProgress): List<Graded> {
+        progress.startGrading(calls.size)
         val gate = Semaphore(PARALLEL_CALLS)
-        val done = AtomicInteger()
         return coroutineScope {
             calls.map { call ->
                 async {
                     val graded = gate.withPermit { gradeOne(call, byMint[call.mint]) }
-                    send(GradingEvent.Progress(done.incrementAndGet(), calls.size))
+                    progress.callFinished()
                     graded
                 }
             }.awaitAll()
@@ -111,7 +132,7 @@ class GradingPipeline(
         val forVerdict = graded.mapNotNull { g ->
             g.grade?.let { GradedCall(it, g.info?.createdAt?.let { c -> Duration.between(c, g.call.postedAt).coerceAtLeast(Duration.ZERO) }) }
         }
-        val verdict = Verdicts.judge(forVerdict, baseline, Horizon.D1)
+        val verdict = Verdicts.judge(forVerdict, baseline, Verdicts.headlineHorizon(forVerdict))
         return GroupReport(
             group = group, rule = rule, verdict = verdict.verdict, summary = verdict.summary,
             headline = verdict.headline(), braggingCheck = verdict.braggingCheck(),
@@ -132,6 +153,4 @@ class GradingPipeline(
             failed = grade == null,
         )
     }
-
-    private fun toPost(r: RawPost) = Post(r.groupId, r.messageId, r.postedAt, r.editedAt, r.text, r.links, r.codeSpans)
 }

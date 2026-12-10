@@ -23,8 +23,8 @@ fun readNote(report: GroupReport, now: Instant = Instant.now()): String {
     val read = report.read
     val stats = report.stats
     if (read.stop != null && read.posts == 0) return readFactsLine(read, now)
-    val posts = if (read.posts == 1) "1 post" else "${read.posts} posts"
-    val first = if (read.stop == null) "Read $posts from the last 90 days." else readFactsLine(read, now)
+    val posts = if (read.posts == 1) "1 post" else "${groupedCount(read.posts)} posts"
+    val first = if (read.stop == null) "Read $posts from the last 90 days." else readFactsBody(read, now)
     val parts = mutableListOf(
         first,
         "${read.postsWithAddress} had a coin address we could resolve.",
@@ -34,16 +34,18 @@ fun readNote(report: GroupReport, now: Instant = Instant.now()): String {
     if (read.unknownOrQuote == 1) parts += "1 was an unknown or quote coin."
     else if (read.unknownOrQuote > 1) parts += "${read.unknownOrQuote} were unknown or quote coins."
     if (read.hosts.isNotEmpty()) parts += "Most links go to: ${hostBits(read.hosts)}."
-    return parts.joinToString(" ")
+    return appendBot(parts.joinToString(" "), read)
 }
 
 /** One small line for a group page that has calls. */
 fun postsReadLine(report: GroupReport): String {
     val read = report.read
-    val posts = if (read.posts == 1) "1 post" else "${read.posts} posts"
+    val posts = if (read.posts == 1) "1 post" else "${groupedCount(read.posts)} posts"
+    val since = coveredSince(read)?.let { " since $it" }.orEmpty()
     val graded = report.calls.size
-    val calls = if (graded == 1) "1 call graded" else "$graded calls graded"
-    return "Read $posts · ${read.postsWithAddress} with a coin address · $calls"
+    val calls = if (graded == 1) "1 call graded" else "${groupedCount(graded)} calls graded"
+    val base = "Read $posts$since · ${groupedCount(read.postsWithAddress)} with a coin address · $calls"
+    return appendBot(base, read)
 }
 
 private fun hostBits(hosts: List<HostCount>): String =

@@ -7,7 +7,7 @@ import java.time.Instant
 /** Turns a TDLib message into a [RawPost]: its text, the links in it and its buttons, and its code spans. */
 internal object PostMapper {
 
-    fun toRawPost(message: TdApi.Message): RawPost? {
+    fun toRawPost(message: TdApi.Message, fromBot: Boolean = false): RawPost? {
         val text = formattedText(message.content) ?: return null
         val links = mutableListOf<String>()
         val codeSpans = mutableListOf<String>()
@@ -29,6 +29,7 @@ internal object PostMapper {
             text = text.text,
             links = links,
             codeSpans = codeSpans,
+            fromBot = fromBot,
         )
     }
 

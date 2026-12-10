@@ -89,6 +89,9 @@ internal fun GroupReport.toFile(savedAt: Instant) = ReportFile(
     newestMessageAt = read.newestAt?.toEpochMilli(),
     messagesSeen = read.messagesSeen,
     readStop = read.stop?.name,
+    oldestMessageAt = read.oldestAt?.toEpochMilli(),
+    botFeed = read.botFeed,
+    ignoredBotPosts = read.ignoredBotPosts,
     username = group.username,
     lastPostAt = group.lastPostAt?.toEpochMilli(),
     savedAt = savedAt.toEpochMilli(),
@@ -122,6 +125,9 @@ internal fun ReportFile.toReport() = GroupReport(
         newestAt = newestMessageAt?.let(Instant::ofEpochMilli),
         messagesSeen = messagesSeen,
         stop = readStop?.let { enumNamed<ReadStop>(it) },
+        oldestAt = oldestMessageAt?.let(Instant::ofEpochMilli),
+        botFeed = botFeed,
+        ignoredBotPosts = ignoredBotPosts,
     ),
 )
 

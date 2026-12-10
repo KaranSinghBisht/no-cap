@@ -78,6 +78,15 @@ private const val EPS = 1e-9
 
 /** Turns a group's graded calls into a verdict. */
 object Verdicts {
+    /**
+     * The horizon a group is judged at: a day, unless too few of its calls are a day old yet and enough are
+     * an hour old. A feed that posts thousands of times a day is judged on "sold an hour later".
+     */
+    fun headlineHorizon(calls: List<GradedCall>): Horizon {
+        fun gradedAt(h: Horizon) = calls.count { it.grade.horizons[h]?.state == GradeState.GRADED }
+        return if (gradedAt(Horizon.D1) < MIN_CALLS && gradedAt(Horizon.H1) >= MIN_CALLS) Horizon.H1 else Horizon.D1
+    }
+
     fun judge(calls: List<GradedCall>, baseline: Baseline, horizon: Horizon = Horizon.D1): GroupVerdict {
         val graded = calls.filter { it.grade.horizons[horizon]?.state == GradeState.GRADED }
         val values = graded.map { it.grade.horizons.getValue(horizon).value ?: 0.0 }
