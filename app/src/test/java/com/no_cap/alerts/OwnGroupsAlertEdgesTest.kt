@@ -26,7 +26,7 @@ class OwnGroupsAlertEdgesTest {
         assertEquals(12, found[2].more)
         val notices = AlertDecider(fixedCalls(found), box.store) { box.now }.plan()
         assertEquals("No record yet. Open to see it graded.", notices[0].text)
-        assertTrue(notices.last().text.endsWith("and 12 more new calls"))
+        assertTrue(notices.last().text.endsWith("Plus 12 more new calls."))
     }
 
     @Test fun oneGroupFailingDoesNotStopTheOther() = runBlocking {

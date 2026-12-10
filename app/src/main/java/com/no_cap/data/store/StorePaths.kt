@@ -14,6 +14,8 @@ internal object StorePaths {
 
     fun watermarks(): String = checkedStorePath("alerts/watermarks.json")
 
+    fun alertCheck(): String = checkedStorePath("alerts/check.json")
+
     fun receipts(): String = checkedStorePath("receipts/saved.json")
 
     private fun key(raw: String): String {

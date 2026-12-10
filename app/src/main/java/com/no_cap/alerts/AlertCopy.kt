@@ -12,10 +12,17 @@ import java.util.Locale
 
 private const val SAMPLE_RECORD = "A sample group. Open to see its record."
 private const val OWN_RECORD = "No record yet. Open to see it graded."
+private const val GROUP_NAME_LIMIT = 24
 
 fun alertTitle(groupTitle: String, symbol: String?, mint: String): String {
     val ticker = coinTitle(symbol, null, mint)
-    return "$groupTitle just called ${'$'}$ticker"
+    return "${shortGroup(groupTitle)} just called ${'$'}$ticker"
+}
+
+/** A long group name is cut, so the coin still fits on the notification's one line. */
+private fun shortGroup(title: String): String {
+    val name = title.trim()
+    return if (name.length <= GROUP_NAME_LIMIT) name else name.take(GROUP_NAME_LIMIT - 1).trimEnd() + "…"
 }
 
 /**
@@ -32,7 +39,7 @@ fun alertText(report: GroupReport?, sample: Boolean = true): String {
 internal fun withMore(text: String, more: Int): String {
     if (more <= 0) return text
     val noun = if (more == 1) "call" else "calls"
-    return "$text and $more more new $noun"
+    return "$text Plus $more more new $noun."
 }
 
 /** A call page for a live alert: every horizon is still too new, and the chart minute is [LiveCall.calledAt] / 60. */

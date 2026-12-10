@@ -12,6 +12,8 @@ import java.time.Instant
  * The first run for a group only stores a watermark, so old posts do not alert.
  * A failure in one group, including a Telegram flood wait, skips that group and leaves its watermark.
  */
+private const val REASON_LIMIT = 80
+
 class OwnGroupsAlertSource(
     messages: MessageSource,
     api: NoCapApi,
@@ -25,11 +27,26 @@ class OwnGroupsAlertSource(
     var retry: ApiError? = null
         private set
 
+    /** What the last [newCalls] did, for the line under the alerts switch. */
+    var readGroups = 0
+        private set
+    var startedGroups = 0
+        private set
+    var foundCalls = 0
+        private set
+    var trouble: String? = null
+        private set
+
     override suspend fun newCalls(): List<LiveCall> {
         retry = null
+        readGroups = 0
+        startedGroups = 0
+        foundCalls = 0
+        trouble = null
         val notified = store.notifiedMints(now())
         val out = ArrayList<LiveCall>()
         for (pick in picks) out += one(pick, notified)
+        foundCalls = out.size
         return out
     }
 
@@ -37,6 +54,7 @@ class OwnGroupsAlertSource(
         val mark = store.watermark(pick.id)
         if (mark == null) {
             store.saveWatermark(pick.id, now().epochSecond)
+            startedGroups += 1
             return emptyList()
         }
         return read(pick, mark, notified)
@@ -49,13 +67,22 @@ class OwnGroupsAlertSource(
             throw e
         } catch (e: ApiError) {
             noteRetry(e)
+            trouble = "The price server didn't answer for one group."
             return emptyList()
         } catch (e: Exception) {
             if (e is CancellationException) throw e
+            trouble = "Couldn't read one group: " + shortReason(e)
             return emptyList()
         }
         store.saveWatermark(pick.id, now().epochSecond)
+        readGroups += 1
         return found
+    }
+
+    /** The error's own words, cut short. Telegram's errors are codes such as FLOOD_WAIT, never message text. */
+    private fun shortReason(error: Exception): String {
+        val words = error.message?.trim().orEmpty().ifEmpty { error.javaClass.simpleName }
+        return words.take(REASON_LIMIT)
     }
 
     private fun noteRetry(error: ApiError) {

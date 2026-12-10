@@ -16,6 +16,14 @@ class AlertCopyTest {
         assertEquals("Early Birds (sample) just called \$SMOL", alertTitle("Early Birds (sample)", "SMOL", "MintA"))
     }
 
+    @Test fun aLongGroupNameIsCutSoTheCoinStillShows() {
+        assertEquals(
+            "GMGN Featured Signals(L… just called \$YUMMY",
+            alertTitle("GMGN Featured Signals(Lv2) - SOL", "YUMMY", "mint"),
+        )
+        assertEquals("Early Birds (sample) just called \$YUMMY", alertTitle("Early Birds (sample)", "YUMMY", "mint"))
+    }
+
     @Test fun titleFallsBackToTheMint() {
         assertEquals("Early Birds (sample) just called \$MintA", alertTitle("Early Birds (sample)", null, "MintA"))
         assertEquals("Early Birds (sample) just called \$MintA", alertTitle("Early Birds (sample)", "  ", "MintA"))
@@ -60,8 +68,8 @@ class AlertCopyTest {
 
     @Test fun withMoreNamesCallsThatDidNotGetANotification() {
         assertEquals("line", withMore("line", 0))
-        assertEquals("line and 1 more new call", withMore("line", 1))
-        assertEquals("line and 12 more new calls", withMore("line", 12))
+        assertEquals("line Plus 1 more new call.", withMore("line", 1))
+        assertEquals("line Plus 12 more new calls.", withMore("line", 12))
     }
 
     @Test fun liveCallPageIsTooNewAndUsesTheCallMinute() {

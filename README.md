@@ -26,7 +26,7 @@ Every picture is the real app (the release build, Dec 10, 2026). The frames and 
 ## What it does
 - **Grades groups.** Pick up to five of your Telegram groups, or type any public channel's @name (nothing is joined). Each gets a record, a verdict and the bragging check.
 - **Shows every call.** A chart with the post marked, the entry one minute later, and what $10 became after an hour, a day and a week.
-- **Alerts with the record.** A notification for a new call carries the group's record, so you read "their calls, sold a day later: $10 → $6.20" before you buy.
+- **Alerts with the record.** When one of your groups calls a new coin, the notification carries that group's record, so you read "their calls, sold a day later: $10 → $6.20" before you buy.
 - **Grades you.** Sign in with your wallet and your own buys are graded by the same rule, next to what following the groups cost you.
 - **Stamps it on Solana.** A graded result becomes a memo your wallet signs. Our server pays the network fee, so a wallet with no SOL can do it.
 - **Makes it shareable.** A receipt card with a foil seal that moves when you tilt the phone, shared as a picture.
@@ -99,7 +99,7 @@ The app ships with three groups labelled **(sample)** so it has something to sho
 ## Honest limits
 - Coins CoinGecko no longer lists can't be graded. They are counted, not hidden.
 - A read covers the newest 3,000 posts or 90 days, whichever comes first.
-- Alerts run on a 15-minute check and today cover the live sample feed. Your own groups are graded when you open the app.
+- Alerts come from a check every 15 minutes, not the instant a post lands. Each check reads at most 200 new posts per group and alerts its three newest calls. The line under the alerts switch says what the last check did.
 - Stamps go to Solana **devnet** for now, and the app labels them so. The server switches to mainnet with one setting (`RECEIPT_CLUSTER`).
 - The APK is arm64 only, which is what a Seeker is.
 - A grade is arithmetic on past prices. It isn't advice, and a good record doesn't promise the next call.

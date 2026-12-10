@@ -48,6 +48,7 @@ fun SampleAlertsRow(
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GroupsStyle.gap)) {
         AlertSwitch(enabled) { want -> onSwitch(want, context, ask, onAlerts) }
+        if (enabled) LastCheckLine()
         if (refused && !enabled) RefusedNote()
         if (BuildConfig.DEBUG) DebugCheckNow(onCheckNow)
     }

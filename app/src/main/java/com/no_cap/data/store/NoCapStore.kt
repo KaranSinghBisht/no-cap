@@ -114,6 +114,13 @@ class NoCapStore internal constructor(private val files: StoreFiles) {
         return kept.map { it.mint }.toSet()
     }
 
+    /** What the last alert check did with the user's groups. Null until one has run. */
+    suspend fun alertCheck(): AlertCheck? = read(StorePaths.alertCheck(), AlertCheck.serializer())
+
+    suspend fun saveAlertCheck(check: AlertCheck) {
+        write(StorePaths.alertCheck(), check, AlertCheck.serializer())
+    }
+
     /** Epoch seconds of the last successful alert read for [groupId]. Null until the first run. */
     suspend fun watermark(groupId: Long): Long? {
         val file = read(StorePaths.watermarks(), WatermarksFile.serializer()) ?: return null
