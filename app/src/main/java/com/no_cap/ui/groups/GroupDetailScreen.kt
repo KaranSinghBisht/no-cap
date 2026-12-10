@@ -45,6 +45,7 @@ import com.no_cap.ui.common.motion.splitSample
 import com.no_cap.ui.common.shortMint
 import com.no_cap.ui.common.shownCoinName
 import com.no_cap.ui.telegram.ownGroupNote
+import com.no_cap.ui.telegram.postsReadLine
 import com.no_cap.ui.theme.NoCapColors
 import com.no_cap.ui.theme.NoCapDimens
 import com.no_cap.ui.theme.NoCapType
@@ -91,6 +92,7 @@ private fun Header(report: GroupReport, yours: Boolean, note: String?) {
             Text(note, style = GroupsStyle.bodyStyle())
         } else {
             GradedHeader(report, key)
+            if (report.calls.isNotEmpty()) Text(postsReadLine(report), style = GroupsStyle.smallStyle())
         }
     }
 }

@@ -50,6 +50,14 @@ class GroupPickTest {
         assertEquals("", formatPickedIds(emptyList()))
     }
 
+    @Test fun aRefreshKeepsTicksThatAreStillListed() {
+        val picked = listOf(1L, 2L, 3L)
+        val listed = listOf(groups[2], groups[0])
+        assertEquals(listOf(1L, 3L), stillPicked(picked, listed))
+        assertEquals(emptyList<Long>(), stillPicked(picked, emptyList()))
+        assertEquals(picked, stillPicked(picked, groups))
+    }
+
     @Test fun memberCountsStayOnTheRow() {
         assertEquals("1,200 members", memberCountLabel(1200))
         assertEquals("1 member", memberCountLabel(1))

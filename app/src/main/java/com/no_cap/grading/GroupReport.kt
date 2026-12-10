@@ -24,6 +24,22 @@ data class CallReport(
     val failed: Boolean = false,
 )
 
+/** How many links used a host. [host] is a name such as `t.me`, never a URL. */
+data class HostCount(val host: String, val count: Int)
+
+/**
+ * What was read in one group.
+ * Counts and host names only: no message text and no sender.
+ */
+data class ReadFacts(
+    val posts: Int,
+    val postsWithAddress: Int,
+    val distinctAddresses: Int,
+    val resolvedCoins: Int,
+    val unknownOrQuote: Int,
+    val hosts: List<HostCount>,
+)
+
 /** The result for one group. */
 data class GroupReport(
     val group: GroupInfo,
@@ -36,6 +52,7 @@ data class GroupReport(
     val capped: Boolean,
     val totalBeforeCap: Int,
     val calls: List<CallReport>,
+    val read: ReadFacts = ReadFacts(0, 0, 0, 0, 0, emptyList()),
 ) {
     val failedCount: Int get() = calls.count { it.failed }
 }

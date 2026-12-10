@@ -3,7 +3,6 @@ package com.no_cap.grading
 import com.no_cap.core.calls.Call
 import com.no_cap.core.calls.CallBuilder
 import com.no_cap.core.calls.CallsResult
-import com.no_cap.core.extract.Extractor
 import com.no_cap.core.extract.Post
 import com.no_cap.core.grade.GradeResult
 import com.no_cap.core.grade.GradeState
@@ -50,16 +49,14 @@ class GradingPipeline(
     fun run(source: MessageSource, group: GroupInfo, rule: String?): Flow<GradingEvent> = channelFlow {
         val since = now().minus(Duration.ofDays(HISTORY_DAYS))
         val posts = source.history(group.id, since, null).toList().map(::toPost)
-        val tokens = resolveTokens(addressesIn(posts))
+        val scan = scanPosts(posts)
+        val tokens = resolveTokens(scan.addresses)
         val built = CallBuilder.build(posts, tokens.mapValues { it.value.resolved })
         val byMint = tokens.values.filter { it.resolved.mint != null }.associateBy { it.resolved.mint!! }
         send(GradingEvent.Progress(0, built.calls.size))
         val graded = gradeAll(built.calls, byMint)
-        send(GradingEvent.Finished(report(group, rule, built, graded)))
+        send(GradingEvent.Finished(report(group, rule, built, graded, scan.finish(tokens))))
     }
-
-    private fun addressesIn(posts: List<Post>): List<String> =
-        posts.flatMap { p -> Extractor.extract(p).candidates.map { it.address } }.distinct()
 
     private suspend fun resolveTokens(addresses: List<String>): Map<String, ResolvedToken> {
         val found = LinkedHashMap<String, ResolvedToken>()
@@ -109,7 +106,7 @@ class GradingPipeline(
             Graded(call, info, null)
         }
 
-    private fun report(group: GroupInfo, rule: String?, built: CallsResult, graded: List<Graded>): GroupReport {
+    private fun report(group: GroupInfo, rule: String?, built: CallsResult, graded: List<Graded>, read: ReadFacts): GroupReport {
         val forVerdict = graded.mapNotNull { g ->
             g.grade?.let { GradedCall(it, g.info?.createdAt?.let { c -> Duration.between(c, g.call.postedAt).coerceAtLeast(Duration.ZERO) }) }
         }
@@ -119,6 +116,7 @@ class GradingPipeline(
             headline = verdict.headline(), braggingCheck = verdict.braggingCheck(),
             stats = built.stats, capped = built.capped, totalBeforeCap = built.totalBeforeCap,
             calls = graded.map(::callReport),
+            read = read,
         )
     }
 

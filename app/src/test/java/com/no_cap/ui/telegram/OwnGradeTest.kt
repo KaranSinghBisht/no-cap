@@ -1,17 +1,26 @@
 package com.no_cap.ui.telegram
 
+import com.no_cap.core.calls.CallStats
 import com.no_cap.core.calls.Resolved
 import com.no_cap.core.calls.ResolvedKind
 import com.no_cap.core.grade.Candle
 import com.no_cap.core.grade.CandleSet
+import com.no_cap.core.grade.GradeState
+import com.no_cap.core.grade.Horizon
+import com.no_cap.core.grade.HorizonGrade
 import com.no_cap.core.verdict.Baseline
+import com.no_cap.core.verdict.GroupSummary
 import com.no_cap.core.verdict.Verdict
 import com.no_cap.data.api.ApiError
 import com.no_cap.data.api.NoCapApi
 import com.no_cap.data.api.ResolvedToken
 import com.no_cap.data.api.SampleLive
+import com.no_cap.grading.CallReport
 import com.no_cap.grading.GradingEvent
 import com.no_cap.grading.GradingPipeline
+import com.no_cap.grading.GroupReport
+import com.no_cap.grading.HostCount
+import com.no_cap.grading.ReadFacts
 import com.no_cap.telegram.GroupInfo
 import com.no_cap.telegram.MessageSource
 import com.no_cap.telegram.RawPost
@@ -56,10 +65,14 @@ class OwnGradeTest {
         assertEquals(listOf(ADDRESS), reports[0].calls.map { it.mint })
         assertNull(ownGroupNote(reports[0]))
         assertTrue(presentsVerdict(reports[0]))
-        assertEquals(NO_COIN_MESSAGE, ownGroupNote(reports[1]))
+        val quietNote = ownGroupNote(reports[1])
+        assertEquals(
+            "Read 1 post from the last 90 days. 0 had a coin address we could resolve.",
+            quietNote,
+        )
         assertFalse(presentsVerdict(reports[1]))
         assertEquals(Verdict.TOO_FEW, reports[1].verdict)
-        assertFalse(NO_COIN_MESSAGE.contains("verdict", ignoreCase = true))
+        assertFalse(quietNote!!.contains("verdict", ignoreCase = true))
         assertTrue(events.any { it.first == 7L && it.second == GradingEvent.Progress(0, 0) })
         assertTrue(events.any { it.first == 8L && it.second == GradingEvent.Progress(0, 0) })
     }
@@ -69,9 +82,59 @@ class OwnGradeTest {
         val group = GroupInfo(3, "Tickers", false, 2)
         val source = MapSource(mapOf(3L to listOf(post(3, 1, now.minus(Duration.ofDays(1)), "check \$BONK today"))))
         val report = gradePicked(source, listOf(group), pipeline(now)).single()
-        assertEquals(NO_COIN_MESSAGE, ownGroupNote(report))
+        assertEquals(
+            "Read 1 post from the last 90 days. 0 had a coin address we could resolve. 1 named only a ticker.",
+            ownGroupNote(report),
+        )
         assertTrue(report.calls.isEmpty())
     }
+
+    @Test fun anEmptyGroupSaysWhatWasRead() {
+        val report = bare(
+            stats = CallStats(0, 0, 37, 0),
+            read = ReadFacts(412, 0, 0, 0, 0, listOf(HostCount("t.me", 212), HostCount("x.com", 40))),
+        )
+        assertEquals(
+            "Read 412 posts from the last 90 days. 0 had a coin address we could resolve. 37 named only a ticker. Most links go to: t.me (212), x.com (40).",
+            ownGroupNote(report),
+        )
+        assertFalse(presentsVerdict(report))
+    }
+
+    @Test fun aGradedGroupGetsOneReadLine() {
+        val call = CallReport(
+            mint = ADDRESS, symbol = null, name = null, logoUrl = null, postedAt = Instant.EPOCH,
+            state = GradeState.UNKNOWN, entryPrice = null,
+            h1 = HorizonGrade(GradeState.UNKNOWN), d1 = HorizonGrade(GradeState.UNKNOWN), d7 = HorizonGrade(GradeState.UNKNOWN),
+            peakValue = null,
+        )
+        val report = bare(
+            calls = List(58) { call },
+            total = 58,
+            read = ReadFacts(412, 96, 80, 58, 0, emptyList()),
+        )
+        assertNull(ownGroupNote(report))
+        assertEquals("Read 412 posts · 96 with a coin address · 58 calls graded", postsReadLine(report))
+    }
+
+    private fun bare(
+        calls: List<CallReport> = emptyList(),
+        stats: CallStats = CallStats(0, 0, 0, 0),
+        total: Int = calls.size,
+        read: ReadFacts = ReadFacts(0, 0, 0, 0, 0, emptyList()),
+    ) = GroupReport(
+        group = GroupInfo(1, "G", false, null),
+        rule = null,
+        verdict = Verdict.TOO_FEW,
+        summary = GroupSummary(calls.size, 10.0, 10.0, 10.0, 10.0, 10.0, 0, 0, Horizon.D1),
+        headline = "",
+        braggingCheck = "",
+        stats = stats,
+        capped = false,
+        totalBeforeCap = total,
+        calls = calls,
+        read = read,
+    )
 
     private fun pipeline(now: Instant) = GradingPipeline(PriceBook(), Baseline(emptyMap(), LocalDate.of(2026, 6, 1))) { now }
 

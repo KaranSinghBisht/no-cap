@@ -42,6 +42,10 @@ internal data class TokenFile(
     val fetchedAt: Long,
 )
 
+/** A host name and how many links used it. Never a URL or any message text. */
+@Serializable
+internal data class HostCountFile(val host: String, val count: Int)
+
 /** The last group report shown on the Groups screen. [savedAt] is epoch milliseconds. */
 @Serializable
 internal data class ReportFile(
@@ -61,6 +65,12 @@ internal data class ReportFile(
     val capped: Boolean,
     val totalBeforeCap: Int,
     val calls: List<CallFile>,
+    val postsRead: Int = 0,
+    val postsWithAddress: Int = 0,
+    val distinctAddresses: Int = 0,
+    val resolvedCoins: Int = 0,
+    val unknownOrQuote: Int = 0,
+    val hosts: List<HostCountFile> = emptyList(),
     val savedAt: Long,
 )
 

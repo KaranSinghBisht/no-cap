@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Checkbox
@@ -49,7 +50,7 @@ fun TelegramPickScreen(
             verticalArrangement = Arrangement.spacedBy(GroupsStyle.gap),
         ) {
             LoudCard {
-                InkField(query, onQuery, "Search", "Search by name", onDone = {}, secret = false)
+                SearchRow(query, loading, onQuery, onRetry)
                 if (atLimit || picked.size >= MAX_PICKED_GROUPS) Text(PICK_LIMIT, style = GroupsStyle.smallStyle())
                 error?.let {
                     Text(it, color = NoCapColors.redInk, style = GroupsStyle.bodyStyle())
@@ -57,6 +58,26 @@ fun TelegramPickScreen(
                 }
             }
             PickList(shown, picked, loading, onToggle, Modifier.weight(1f).fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun SearchRow(query: String, loading: Boolean, onQuery: (String) -> Unit, onRefresh: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(GroupsStyle.gap),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        InkField(query, onQuery, "Search", "Search by name", onDone = {}, modifier = Modifier.weight(1f))
+        if (loading) {
+            CircularProgressIndicator(
+                color = NoCapColors.ink,
+                strokeWidth = 3.dp,
+                modifier = Modifier.padding(bottom = 12.dp).size(32.dp),
+            )
+        } else {
+            InkButton("Refresh", onClick = onRefresh, filled = false)
         }
     }
 }

@@ -45,18 +45,96 @@ class ExtractorTest {
     }
 
     @Test
-    fun `ignored links give nothing even when they hold an address`() {
+    fun `transaction and account links give nothing even when they hold an address`() {
         val ignored = listOf(
             "https://solscan.io/tx/$a0",
             "https://solscan.io/account/$a0",
-            "https://x.com/someone/status/1?ref=$a0",
-            "https://twitter.com/$a0",
-            "https://t.me/$a0",
+            "https://explorer.solana.com/tx/$a0",
+            "https://explorer.solana.com/address/$a0",
+            "https://solana.fm/tx/$a0",
         )
         for (url in ignored) {
             assertTrue(candidates("look $url now").isEmpty(), "text: $url")
             assertTrue(candidates("", links = listOf(url)).isEmpty(), "link: $url")
+            assertTrue(candidates("x", code = listOf(url)).isEmpty(), "code: $url")
         }
+        assertEquals(listOf(Candidate(a1, Hint.UNKNOWN)), candidates("buy $a1 see https://solscan.io/tx/$a0"))
+        assertEquals(listOf(Candidate(a1, Hint.UNKNOWN)), candidates("https://solscan.io/tx/$a0 then $a1"))
+        assertEquals(listOf(Candidate(a0, Hint.UNKNOWN)), candidates("https://solana.fm/address/$a0"))
+    }
+
+    @Test
+    fun `addresses inside t me and x links are taken`() {
+        assertEquals(listOf(Candidate(a0, Hint.UNKNOWN)), candidates("https://t.me/$a0"))
+        assertEquals(listOf(Candidate(a0, Hint.UNKNOWN)), candidates("", links = listOf("https://t.me/$a0")))
+        assertEquals(listOf(Candidate(a0, Hint.UNKNOWN)), candidates("https://x.com/someone/status/1?ref=$a0"))
+        assertEquals(listOf(Candidate(a0, Hint.UNKNOWN)), candidates("https://twitter.com/$a0"))
+    }
+
+    @Test
+    fun `bot referral links and other trading urls yield the mint`() {
+        val cases = listOf(
+            "https://t.me/SomeBot?start=ref_abc_ca_$a0",
+            "https://t.me/SomeBot?start=r-user-$a0",
+            "https://gmgn.ai/sol/token/ref123_$a0",
+            "https://axiom.trade/t/$a0/@ref",
+            "https://bullx.io/terminal?chainId=1399811149&address=$a0",
+            "https://pump.fun/$a0",
+        )
+        for (url in cases) {
+            assertEquals(listOf(Candidate(a0, Hint.UNKNOWN)), candidates(url), "text: $url")
+            assertEquals(listOf(Candidate(a0, Hint.UNKNOWN)), candidates("", links = listOf(url)), "link: $url")
+        }
+    }
+
+    @Test
+    fun `a bot link with a referral prefix and suffix still yields the mint`() {
+        val url = "https://t.me/SomeBot?start=r-user-${a0}-promo"
+        assertEquals(listOf(Candidate(a0, Hint.UNKNOWN)), candidates(url))
+        assertEquals(listOf(Candidate(a0, Hint.UNKNOWN)), candidates("", links = listOf(url)))
+        assertEquals(listOf(Candidate(a0, Hint.UNKNOWN)), candidates("code", code = listOf(url)))
+    }
+
+    @Test
+    fun `an address in a query parameter is unknown`() {
+        val url = "https://example.com/watch?ref=$a1"
+        assertEquals(listOf(Candidate(a1, Hint.UNKNOWN)), candidates("open $url please"))
+        assertEquals(listOf(Candidate(a1, Hint.UNKNOWN)), candidates("", links = listOf(url)))
+    }
+
+    @Test
+    fun `two links to the same mint collapse and the known hint wins`() {
+        val text = "ape https://t.me/SomeBot?start=ref_abc_ca_$a0 and https://pump.fun/coin/$a0 now"
+        assertEquals(listOf(Candidate(a0, Hint.TOKEN)), candidates(text))
+        val fromButton = candidates("https://pump.fun/coin/$a0", links = listOf("https://t.me/SomeBot?start=ref_$a0"))
+        assertEquals(listOf(Candidate(a0, Hint.TOKEN)), fromButton)
+    }
+
+    @Test
+    fun `a known shape later in the text replaces an unknown hint`() {
+        assertEquals(listOf(Candidate(a0, Hint.POOL)), candidates("$a0 https://dexscreener.com/solana/$a0"))
+        assertEquals(
+            listOf(Candidate(a0, Hint.POOL)),
+            candidates("ca $a0", code = listOf("https://dexscreener.com/solana/$a0")),
+        )
+    }
+
+    @Test
+    fun `a 43 character base58 string that is not 32 bytes is ignored`() {
+        assertEquals(43, short31.length)
+        assertTrue(candidates(short31).isEmpty())
+        assertTrue(candidates("https://t.me/SomeBot?start=$short31").isEmpty())
+    }
+
+    @Test
+    fun `link hosts are names and a repeated url counts once`() {
+        val post = post(
+            "see https://t.me/SomeBot?start=ref_abc_ca_$a0 and https://x.com/a",
+            links = listOf("https://t.me/SomeBot?start=ref_abc_ca_$a0", "https://www.dexscreener.com/solana/$a1"),
+        )
+        assertEquals(listOf("t.me", "dexscreener.com", "x.com"), Extractor.linkHosts(post))
+        assertTrue(Extractor.linkHosts(post).all { '/' !in it && '?' !in it })
+        assertEquals(listOf("bullx.io"), Extractor.linkHosts(post("no link", code = listOf("https://bullx.io/terminal?address=$a0"))))
     }
 
     @Test
@@ -68,6 +146,7 @@ class ExtractorTest {
 
     @Test
     fun `strings that are not 32 bytes are not addresses`() {
+        assertEquals(43, short31.length)
         assertTrue(candidates(short31).isEmpty(), "31 bytes")
         assertTrue(candidates(long33).isEmpty(), "33 bytes")
         assertTrue(candidates(a0.take(20) + "0" + a0.drop(21)).isEmpty(), "invalid base58 character")

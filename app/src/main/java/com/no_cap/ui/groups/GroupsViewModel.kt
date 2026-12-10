@@ -28,6 +28,7 @@ import com.no_cap.ui.common.motion.MotionMath
 import com.no_cap.ui.telegram.failureText
 import com.no_cap.ui.telegram.gradePicked
 import com.no_cap.ui.telegram.telegramUseTestDc
+import com.no_cap.ui.telegram.stillPicked
 import com.no_cap.ui.telegram.togglePick
 import com.no_cap.ui.telegram.toLoginScreen
 import kotlinx.coroutines.CancellationException
@@ -139,8 +140,10 @@ class GroupsViewModel(app: Application) : AndroidViewModel(app) {
                 showLogin(LoginScreen.Failed(failureText(error)))
                 return@launch
             }
-            val page = if (client.state.value is SourceState.Ready) TelegramPage.Pick else TelegramPage.Login
+            val ready = client.state.value is SourceState.Ready
+            val page = if (ready) TelegramPage.Pick else TelegramPage.Login
             _ui.update { it.copy(telegram = it.telegram.copy(page = page)) }
+            if (ready) loadOwnGroups()
         }
     }
 
@@ -292,7 +295,7 @@ class GroupsViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun applyCatalog(listed: List<GroupInfo>, name: String) {
         val byId = listed.associateBy { it.id }
-        val present = _ui.value.telegram.picked.filter { it in byId }
+        val present = stillPicked(_ui.value.telegram.picked, listed)
         if (present != _ui.value.telegram.picked) picks.write(present)
         val chosen = present.mapNotNull { byId[it] }
         _ui.update { ui ->

@@ -29,6 +29,12 @@ fun memberCountLabel(count: Int?): String = when (count) {
     else -> String.format(Locale.US, "%,d members", count)
 }
 
+/** Picks that are still in [groups], in the order they were picked. */
+fun stillPicked(picked: List<Long>, groups: List<GroupInfo>): List<Long> {
+    val ids = groups.map { it.id }.toSet()
+    return picked.filter { it in ids }
+}
+
 fun groupMeta(group: GroupInfo): String {
     val count = memberCountLabel(group.memberCount)
     return if (group.isChannel) "$count · channel" else count

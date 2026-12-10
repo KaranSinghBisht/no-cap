@@ -1,9 +1,15 @@
 package com.no_cap.core.extract
 
-/** A known URL found in text or in a link entity. [candidate] is null for ignored links. */
-internal data class FoundUrl(val range: IntRange, val candidate: Candidate?)
+/** A URL found in text. [candidate] is set only for a known exchange shape. [ignored] links are not coins. */
+internal data class LinkHit(
+    val range: IntRange,
+    val url: String,
+    val candidate: Candidate?,
+    val ignored: Boolean,
+    val host: String,
+)
 
-/** Recognises exchange and explorer links. */
+/** Recognises exchange links, and the explorer links that are not coins. */
 internal object Links {
     private class Rule(val host: String, val prefix: List<String>, val hint: Hint?)
 
@@ -17,43 +23,95 @@ internal object Links {
         Rule("geckoterminal.com", listOf("solana", "pools"), Hint.POOL),
         Rule("axiom.trade", listOf("meme"), Hint.POOL),
         Rule("photon-sol.tinyastro.io", listOf("*", "lp"), Hint.POOL),
-        // Ignored: nothing inside these is a coin.
         Rule("solscan.io", listOf("tx"), null),
         Rule("solscan.io", listOf("account"), null),
-        Rule("x.com", emptyList(), null),
-        Rule("twitter.com", emptyList(), null),
-        Rule("t.me", emptyList(), null),
+        Rule("explorer.solana.com", listOf("tx"), null),
+        Rule("explorer.solana.com", listOf("address"), null),
+        Rule("solana.fm", listOf("tx"), null),
     )
 
-    private val hosts = rules.map { it.host }.distinct().joinToString("|") { Regex.escape(it) }
     private val urlRegex = Regex(
-        "(?<![\\w.@-])(?:https?://)?(?:www\\.)?(?:$hosts)(?![\\w.-])(?:[/?#][^\\s<>\"'`]*)?",
+        """(?<![\w.@-])(?:https?://)?(?:www\.)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#][^\s<>"'`]*)?""",
         RegexOption.IGNORE_CASE,
     )
-    private val trailing = ".,;:!?)]}>\"'"
+    private val hostName = Regex("""(?:[a-z0-9-]+\.)+[a-z]{2,}""")
+    private const val TRAILING = ".,;:!?)]}>\"'"
 
-    /** Every known URL in [text], in order. */
-    fun findIn(text: String): List<FoundUrl> = urlRegex.findAll(text).map { m ->
-        val raw = m.value.trimEnd { it in trailing }
-        FoundUrl(m.range.first until m.range.first + raw.length, parse(raw))
+    /** Every URL in [text], in order. */
+    fun findIn(text: String): List<LinkHit> = urlRegex.findAll(text).mapNotNull { match ->
+        val raw = match.value.trimEnd { it in TRAILING }
+        if (raw.isEmpty()) null else toHit(match.range.first, raw)
     }.toList()
 
-    /** The candidate in a single link, or null when ignored or unrecognised. */
-    fun parse(url: String): Candidate? {
-        val m = urlRegex.matchEntire(url.trim().trimEnd { it in trailing }) ?: return null
-        val noScheme = m.value.replace(Regex("^https?://", RegexOption.IGNORE_CASE), "")
-            .replace(Regex("^www\\.", RegexOption.IGNORE_CASE), "")
-        val hostEnd = noScheme.indexOfFirst { it == '/' || it == '?' || it == '#' }.let { if (it < 0) noScheme.length else it }
-        val host = noScheme.substring(0, hostEnd).lowercase()
-        val segs = noScheme.substring(hostEnd).substringBefore('?').substringBefore('#')
+    /** One link entity or button URL, or null when it has no host. */
+    fun inspect(url: String): LinkHit? {
+        val raw = url.trim().trimEnd { it in TRAILING }
+        if (raw.isEmpty()) return null
+        return toHit(0, raw)
+    }
+
+    /** Host name only, lowercased, without `www`. Null when [url] has no host. */
+    fun hostOf(url: String): String? {
+        val host = hostPart(url).lowercase()
+        if (host.isEmpty() || !hostName.matches(host)) return null
+        return host
+    }
+
+    /** Hosts of the links in [post]. A URL that is both in the text and in [Post.links] counts once. */
+    fun hostsOf(post: Post): List<String> {
+        val seen = HashSet<String>()
+        val hosts = ArrayList<String>()
+        fun take(raw: String) {
+            val key = raw.trim().trimEnd { it in TRAILING }.trimEnd('/').lowercase()
+            if (key.isEmpty() || !seen.add(key)) return
+            hostOf(raw)?.let { hosts += it }
+        }
+        post.links.forEach(::take)
+        findIn(post.text).forEach { take(it.url) }
+        post.codeSpans.forEach { span -> findIn(span).forEach { take(it.url) } }
+        return hosts
+    }
+
+    private fun toHit(start: Int, raw: String): LinkHit? {
+        val host = hostOf(raw) ?: return null
+        val parsed = parse(raw, host)
+        return LinkHit(start until start + raw.length, raw, parsed.candidate, parsed.ignored, host)
+    }
+
+    private fun parse(url: String, host: String): Parsed {
+        val segs = pathSegments(url)
+        val rule = rules.firstOrNull { it.host == host && matchesPrefix(it, segs) } ?: return Parsed(null, false)
+        if (rule.hint == null) return Parsed(null, true)
+        val address = segs.getOrNull(rule.prefix.size)
+        val candidate = if (address != null && Base58.isSolanaAddress(address)) Candidate(address, rule.hint) else null
+        return Parsed(candidate, false)
+    }
+
+    private fun pathSegments(url: String): List<String> {
+        val rest = withoutScheme(url)
+        val hostEnd = rest.indexOfFirst { it == '/' || it == '?' || it == '#' }
+        if (hostEnd < 0 || rest[hostEnd] != '/') return emptyList()
+        return rest.substring(hostEnd).substringBefore('?').substringBefore('#')
             .split('/').filter { it.isNotEmpty() }
-        val rule = rules.firstOrNull { it.host == host && matchesPrefix(it, segs) } ?: return null
-        val hint = rule.hint ?: return null
-        val address = segs.getOrNull(rule.prefix.size) ?: return null
-        return if (Base58.isSolanaAddress(address)) Candidate(address, hint) else null
+    }
+
+    private fun hostPart(url: String): String {
+        val rest = withoutScheme(url)
+        return rest.substringBefore('/').substringBefore('?').substringBefore('#').substringBefore(':')
+    }
+
+    /** Scheme and `www` removed. The path keeps its case: a Solana address is case-sensitive. */
+    private fun withoutScheme(url: String): String {
+        var rest = url.trim().trimEnd { it in TRAILING }
+        if (rest.startsWith("https://", ignoreCase = true)) rest = rest.substring(8)
+        else if (rest.startsWith("http://", ignoreCase = true)) rest = rest.substring(7)
+        if (rest.startsWith("www.", ignoreCase = true)) rest = rest.substring(4)
+        return rest
     }
 
     private fun matchesPrefix(rule: Rule, segs: List<String>): Boolean =
         segs.size >= rule.prefix.size &&
             rule.prefix.indices.all { rule.prefix[it] == "*" || rule.prefix[it].equals(segs[it], ignoreCase = true) }
+
+    private data class Parsed(val candidate: Candidate?, val ignored: Boolean)
 }

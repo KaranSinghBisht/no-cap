@@ -12,6 +12,8 @@ import com.no_cap.core.verdict.Verdict
 import com.no_cap.data.api.ResolvedToken
 import com.no_cap.grading.CallReport
 import com.no_cap.grading.GroupReport
+import com.no_cap.grading.HostCount
+import com.no_cap.grading.ReadFacts
 import com.no_cap.telegram.GroupInfo
 import java.time.Instant
 
@@ -77,6 +79,12 @@ internal fun GroupReport.toFile(savedAt: Instant) = ReportFile(
     capped = capped,
     totalBeforeCap = totalBeforeCap,
     calls = calls.map { it.toFile() },
+    postsRead = read.posts,
+    postsWithAddress = read.postsWithAddress,
+    distinctAddresses = read.distinctAddresses,
+    resolvedCoins = read.resolvedCoins,
+    unknownOrQuote = read.unknownOrQuote,
+    hosts = read.hosts.map { HostCountFile(it.host, it.count) },
     savedAt = savedAt.toEpochMilli(),
 )
 
@@ -91,6 +99,14 @@ internal fun ReportFile.toReport() = GroupReport(
     capped = capped,
     totalBeforeCap = totalBeforeCap,
     calls = calls.map { it.toCall() },
+    read = ReadFacts(
+        posts = postsRead,
+        postsWithAddress = postsWithAddress,
+        distinctAddresses = distinctAddresses,
+        resolvedCoins = resolvedCoins,
+        unknownOrQuote = unknownOrQuote,
+        hosts = hosts.map { HostCount(it.host, it.count) },
+    ),
 )
 
 private fun GroupSummary.toFile() = SummaryFile(

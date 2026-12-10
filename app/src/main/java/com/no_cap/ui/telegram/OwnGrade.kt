@@ -3,20 +3,48 @@ package com.no_cap.ui.telegram
 import com.no_cap.grading.GradingEvent
 import com.no_cap.grading.GradingPipeline
 import com.no_cap.grading.GroupReport
+import com.no_cap.grading.HostCount
 import com.no_cap.telegram.GroupInfo
 import com.no_cap.telegram.MessageSource
 
-const val NO_COIN_MESSAGE = "No coin addresses in the last 90 days, so nothing to grade"
-
 /**
- * The sentence for a group whose posts had no coin address.
+ * The sentence for a group whose posts gave no call.
  * Null when there is a call, or an address that was a list or didn't resolve: those are verdicts.
  */
 fun ownGroupNote(report: GroupReport): String? {
     val stats = report.stats
     val noAddress = report.totalBeforeCap == 0 && stats.lists == 0 && stats.unknown == 0
-    return if (noAddress) NO_COIN_MESSAGE else null
+    return if (noAddress) readNote(report) else null
 }
+
+/** What was read, for a group with nothing to grade. */
+fun readNote(report: GroupReport): String {
+    val read = report.read
+    val stats = report.stats
+    val posts = if (read.posts == 1) "1 post" else "${read.posts} posts"
+    val parts = mutableListOf(
+        "Read $posts from the last 90 days.",
+        "${read.postsWithAddress} had a coin address we could resolve.",
+    )
+    if (stats.tickerOnly > 0) parts += "${stats.tickerOnly} named only a ticker."
+    if (stats.warnings > 0) parts += "${stats.warnings} warned against a coin."
+    if (read.unknownOrQuote == 1) parts += "1 was an unknown or quote coin."
+    else if (read.unknownOrQuote > 1) parts += "${read.unknownOrQuote} were unknown or quote coins."
+    if (read.hosts.isNotEmpty()) parts += "Most links go to: ${hostBits(read.hosts)}."
+    return parts.joinToString(" ")
+}
+
+/** One small line for a group page that has calls. */
+fun postsReadLine(report: GroupReport): String {
+    val read = report.read
+    val posts = if (read.posts == 1) "1 post" else "${read.posts} posts"
+    val graded = report.calls.size
+    val calls = if (graded == 1) "1 call graded" else "$graded calls graded"
+    return "Read $posts · ${read.postsWithAddress} with a coin address · $calls"
+}
+
+private fun hostBits(hosts: List<HostCount>): String =
+    hosts.joinToString(", ") { "${it.host} (${it.count})" }
 
 /** True when the row should show a grade. A group with no coin addresses is not a verdict. */
 fun presentsVerdict(report: GroupReport): Boolean = ownGroupNote(report) == null

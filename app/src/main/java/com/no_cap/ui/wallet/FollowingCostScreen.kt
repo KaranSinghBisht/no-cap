@@ -49,10 +49,10 @@ fun FollowingCostSection(ui: FollowingCostUi, modifier: Modifier = Modifier) {
 @Composable
 private fun FollowingCostBody(model: FollowingCostModel) {
     val report = model.report
-    LoudCard { Text("You bought after they posted in these groups.", style = WalletStyle.bodyStyle()) }
     if (report.positions.isEmpty()) {
         LoudCard { Text(NO_FOLLOWING_MATCH_MESSAGE, style = WalletStyle.bodyStyle()) }
     } else {
+        LoudCard { Text("You bought after they posted in these groups.", style = WalletStyle.bodyStyle()) }
         report.groups.forEach { group -> GroupCostCard(group, model) }
         TotalsCard(report)
     }

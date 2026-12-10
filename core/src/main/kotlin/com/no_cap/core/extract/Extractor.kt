@@ -1,6 +1,11 @@
 package com.no_cap.core.extract
 
-/** Finds coin addresses in one post. Pure; reads nothing but the post. */
+/**
+ * Finds coin addresses in one post. Pure; reads nothing but the post.
+ * A known exchange link keeps its hint. Every other run of 32–44 base58 characters
+ * that decodes to 32 bytes is [Hint.UNKNOWN], including inside a bot link.
+ * Transaction and account links are skipped.
+ */
 object Extractor {
     private const val B58 = Base58.ALPHABET
     private val bare = Regex("(?<![$B58])[$B58]{32,44}(?![$B58])")
@@ -13,28 +18,42 @@ object Extractor {
     fun extract(post: Post): Extraction {
         if (warning.containsMatchIn(post.text)) return Extraction(emptyList(), warning = true, tickerOnly = false)
         val found = LinkedHashMap<String, Candidate>()
-        fun add(c: Candidate) { found.putIfAbsent(c.address, c) }
-
-        post.links.forEach { Links.parse(it)?.let(::add) }
-        val urls = Links.findIn(post.text)
-        val inText = urls.mapNotNull { u -> u.candidate?.let { u.range.first to it } } +
-            bareIn(post.text, urls.map { it.range }).map { it.first to Candidate(it.second, Hint.UNKNOWN) }
-        inText.sortedBy { it.first }.forEach { add(it.second) }
-        post.codeSpans.forEach { span ->
-            val spanUrls = Links.findIn(span)
-            spanUrls.forEach { u -> u.candidate?.let(::add) }
-            bareIn(span, spanUrls.map { it.range }).forEach { add(Candidate(it.second, Hint.UNKNOWN)) }
+        fun add(c: Candidate) {
+            val prev = found[c.address]
+            if (prev == null || (prev.hint == Hint.UNKNOWN && c.hint != Hint.UNKNOWN)) found[c.address] = c
         }
-
+        post.links.forEach { takeLink(it, ::add) }
+        takeText(post.text, ::add)
+        post.codeSpans.forEach { takeText(it, ::add) }
         val candidates = found.values.toList()
         val tickerOnly = candidates.isEmpty() && cashtag.containsMatchIn(post.text)
         return Extraction(candidates, warning = false, tickerOnly = tickerOnly)
     }
 
-    /** Valid addresses in [text] that sit outside every range in [masked], with their position. */
-    private fun bareIn(text: String, masked: List<IntRange>): List<Pair<Int, String>> =
+    /** Host names only, in first-seen order. No URL and no message text. */
+    fun linkHosts(post: Post): List<String> = Links.hostsOf(post)
+
+    private fun takeLink(url: String, add: (Candidate) -> Unit) {
+        val hit = Links.inspect(url)
+        if (hit?.ignored == true) return
+        hit?.candidate?.let(add)
+        addressesAt(url).forEach { add(Candidate(it.second, Hint.UNKNOWN)) }
+    }
+
+    private fun takeText(text: String, add: (Candidate) -> Unit) {
+        val hits = Links.findIn(text)
+        val hidden = hits.filter { it.ignored }.map { it.range }
+        val found = ArrayList<Pair<Int, Candidate>>()
+        hits.forEach { hit -> hit.candidate?.let { found += hit.range.first to it } }
+        addressesAt(text).forEach { (at, address) ->
+            if (hidden.none { at in it }) found += at to Candidate(address, Hint.UNKNOWN)
+        }
+        found.sortBy { it.first }
+        found.forEach { add(it.second) }
+    }
+
+    private fun addressesAt(text: String): List<Pair<Int, String>> =
         bare.findAll(text)
-            .filter { m -> masked.none { m.range.first in it } }
             .filter { Base58.isSolanaAddress(it.value) }
             .map { it.range.first to it.value }
             .toList()
