@@ -15,6 +15,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -78,10 +82,22 @@ private fun GroupsBody(ui: GroupsUi, onOpen: (Long) -> Unit, onRetry: (Long) -> 
 @Composable
 private fun GroupList(ui: GroupsUi, onOpen: (Long) -> Unit, onRetry: (Long) -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(GroupsStyle.tight)) {
-        if (ui.note.isNotBlank()) item { Text(ui.note, style = GroupsStyle.smallStyle()) }
-        items(ui.rows.ranked(), key = { it.group.id }) { GroupCard(it, onOpen, onRetry) }
+        if (ui.note.isNotBlank()) item { AboutSampleGroups(ui.note) }
+        items(ui.rows.sampleOrder(), key = { it.group.id }) { GroupCard(it, onOpen, onRetry) }
         item { AttributionFooter() }
         item { SignOff(GroupsStyle.SIGN_OFF, Modifier.padding(top = GroupsStyle.gap, bottom = GroupsStyle.padding)) }
+    }
+}
+
+@Composable
+private fun AboutSampleGroups(note: String) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxWidth().clickable { open = !open }.padding(vertical = GroupsStyle.tight),
+        verticalArrangement = Arrangement.spacedBy(GroupsStyle.tight),
+    ) {
+        Text("About the sample groups", style = GroupsStyle.bodyStyle())
+        if (open) Text(note, style = GroupsStyle.smallStyle())
     }
 }
 

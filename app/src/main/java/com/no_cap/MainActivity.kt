@@ -7,7 +7,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.NavigationBar
@@ -24,21 +24,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.no_cap.alerts.AlertIntent
 import com.no_cap.alerts.OpenedAlert
-import com.no_cap.telegramtest.TelegramTestScreen
-import com.no_cap.telegramtest.TelegramTestViewModel
+import com.no_cap.telegramtest.DebugTelegramPage
+import com.no_cap.telegramtest.DebugTelegramTab
 import com.no_cap.grading.CallReport
 import com.no_cap.ui.call.CallScreen
 import com.no_cap.ui.groups.GroupDetailScreen
 import com.no_cap.ui.groups.GroupsScreen
 import com.no_cap.ui.groups.GroupsViewModel
 import com.no_cap.ui.groups.RowStatus
-import com.no_cap.ui.common.InkButton
-import com.no_cap.ui.common.PaperSheet
 import com.no_cap.ui.theme.NoCapColors
 import com.no_cap.ui.theme.NoCapTheme
 import com.no_cap.ui.theme.NoCapType
@@ -62,7 +59,6 @@ class MainActivity : ComponentActivity() {
             NoCapTheme {
                 val viewModel: MainViewModel = viewModel()
                 val walletModel: WalletViewModel = viewModel()
-                val state by viewModel.uiState.collectAsStateWithLifecycle()
                 val you by walletModel.ui.collectAsStateWithLifecycle()
                 val opened by openedAlert
 
@@ -70,20 +66,18 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(opened) {
                     if (opened != null) tab = Tab.Groups
                 }
+                val shown = if (!BuildConfig.DEBUG && tab == Tab.Telegram) Tab.Groups else tab
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     containerColor = NoCapColors.desk,
                     contentColor = NoCapColors.ink,
-                    bottomBar = { TabBar(tab) { tab = it } },
+                    bottomBar = { TabBar(shown) { tab = it } },
                 ) { innerPadding ->
                     val body = Modifier.padding(innerPadding)
-                    when (tab) {
+                    when (shown) {
                         Tab.Groups -> GroupsTab(body, opened, ::dismissAlert)
                         Tab.Wallet -> WalletTab(
-                            wallet = state,
                             you = you,
-                            onConnect = { viewModel.connect(this@MainActivity) },
-                            onSignMessage = { viewModel.signMessage(this@MainActivity, "Hello from No Cap!") },
                             onSignIn = { walletModel.signIn(this@MainActivity, viewModel.wallet) },
                             onDisconnect = {
                                 viewModel.disconnect()
@@ -92,7 +86,7 @@ class MainActivity : ComponentActivity() {
                             onGrade = walletModel::grade,
                             modifier = body,
                         )
-                        Tab.Telegram -> PaperSheet(body) { TelegramTestSection(Modifier.fillMaxSize()) }
+                        Tab.Telegram -> if (BuildConfig.DEBUG) DebugTelegramPage(body)
                     }
                 }
                 SeekerConnectDialogs(viewModel.dialogs)
@@ -113,26 +107,31 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Tab(val label: String) { Groups("Groups"), Wallet("Wallet"), Telegram("Telegram test") }
+private enum class Tab { Groups, Wallet, Telegram }
 
 @Composable
 private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
     NavigationBar(containerColor = NoCapColors.paper, contentColor = NoCapColors.ink) {
-        Tab.entries.filter { it != Tab.Telegram || BuildConfig.DEBUG }.forEach { tab ->
-            NavigationBarItem(
-                selected = tab == selected,
-                onClick = { onSelect(tab) },
-                icon = {},
-                label = { Text(tab.label, style = NoCapType.button) },
-                alwaysShowLabel = true,
-                colors = NavigationBarItemDefaults.colors(
-                    selectedTextColor = NoCapColors.ink,
-                    unselectedTextColor = NoCapColors.inkSoft,
-                    indicatorColor = NoCapColors.desk,
-                ),
-            )
-        }
+        TabItem(selected, Tab.Groups, "Groups", onSelect)
+        TabItem(selected, Tab.Wallet, "Wallet", onSelect)
+        if (BuildConfig.DEBUG) DebugTelegramTab(selected == Tab.Telegram) { onSelect(Tab.Telegram) }
     }
+}
+
+@Composable
+private fun RowScope.TabItem(selected: Tab, tab: Tab, label: String, onSelect: (Tab) -> Unit) {
+    NavigationBarItem(
+        selected = tab == selected,
+        onClick = { onSelect(tab) },
+        icon = {},
+        label = { Text(label, style = NoCapType.button) },
+        alwaysShowLabel = true,
+        colors = NavigationBarItemDefaults.colors(
+            selectedTextColor = NoCapColors.ink,
+            unselectedTextColor = NoCapColors.inkSoft,
+            indicatorColor = NoCapColors.desk,
+        ),
+    )
 }
 
 @Composable
@@ -185,18 +184,4 @@ private fun GroupsTab(modifier: Modifier, opened: OpenedAlert?, onDismissAlert: 
 private fun callKeyOf(groupId: Long, call: CallReport) = "$groupId:${call.mint}:${call.postedAt.toEpochMilli()}"
 
 private fun callKeyGroup(key: String?) = key?.substringBefore(':')?.toLongOrNull()
-
-/** Milestone 1 only: the Telegram check on Telegram's test servers. Starts when tapped, never on launch. */
-@Composable
-private fun TelegramTestSection(modifier: Modifier = Modifier) {
-    val telegram: TelegramTestViewModel = viewModel()
-    val ui by telegram.ui.collectAsStateWithLifecycle()
-    Column(modifier) {
-        if (ui.tdlibVersion == null && ui.error == null) {
-            InkButton("Start Telegram test", onClick = telegram::start, modifier = Modifier.padding(16.dp))
-        } else {
-            TelegramTestScreen(ui, telegram::submitPhone, telegram::submitCode, telegram::submitPassword, telegram::loadGroups, telegram::registerTestAccount)
-        }
-    }
-}
 

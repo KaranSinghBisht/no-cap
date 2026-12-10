@@ -1,91 +1,78 @@
 package com.no_cap.ui.wallet
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import com.no_cap.WalletUiState
-import com.no_cap.ui.common.InkButton
+import androidx.compose.ui.text.style.TextDecoration
 import com.no_cap.ui.common.PaperSheet
 import com.no_cap.ui.theme.NoCapColors
 import com.solanamobile.seekerconnect.compose.SeekerConnectButton
 
+private const val SIGN_IN_COPY =
+    "Grade your own buys. Sign in with your wallet: it proves the wallet is yours, costs nothing and moves no funds."
+
 @Composable
 fun WalletTab(
-    wallet: WalletUiState,
     you: YouGradedUi,
-    onConnect: () -> Unit,
-    onSignMessage: () -> Unit,
     onSignIn: () -> Unit,
     onDisconnect: () -> Unit,
     onGrade: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val connectOnly = wallet.address == null && you.phase is YouPhase.SignedOut && you.notice == null
     PaperSheet(modifier) {
-        if (connectOnly) {
-            WalletScreen(wallet, onConnect, onSignMessage, onDisconnect, Modifier.fillMaxSize())
-            return@PaperSheet
-        }
-        val busy = wallet.isLoading || you.phase is YouPhase.SigningIn || you.phase is YouPhase.Grading
-        Column(Modifier.fillMaxSize()) {
-            AccountHeader(wallet, you, busy, onConnect, onSignMessage, onDisconnect)
-            YouGradedScreen(you, onGrade, onSignIn, Modifier.weight(1f).fillMaxWidth())
+        if (sessionAddress(you.phase) == null) {
+            SignInCard(you, onSignIn, Modifier.fillMaxSize())
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                SignedInBar(onDisconnect)
+                YouGradedScreen(you, onGrade, onSignIn, Modifier.weight(1f).fillMaxWidth())
+            }
         }
     }
 }
 
 @Composable
-private fun AccountHeader(
-    wallet: WalletUiState,
-    you: YouGradedUi,
-    busy: Boolean,
-    onConnect: () -> Unit,
-    onSignMessage: () -> Unit,
-    onDisconnect: () -> Unit,
-) {
+private fun SignInCard(you: YouGradedUi, onSignIn: () -> Unit, modifier: Modifier) {
+    val signing = you.phase is YouPhase.SigningIn
     Column(
-        Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(WalletStyle.gap),
+        modifier.padding(horizontal = WalletStyle.padding),
+        verticalArrangement = Arrangement.spacedBy(WalletStyle.gap, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("No Cap + Seeker Connect", style = WalletStyle.titleStyle(), textAlign = TextAlign.Center, color = NoCapColors.ink)
-        HeaderActions(wallet, sessionAddress(you.phase), busy, onConnect, onSignMessage, onDisconnect)
-        wallet.message?.let { Text(it, style = WalletStyle.smallStyle(), textAlign = TextAlign.Center) }
+        Text(SIGN_IN_COPY, style = WalletStyle.largeStyle(), textAlign = TextAlign.Center, color = NoCapColors.ink)
+        if (signing) SigningIn() else SeekerConnectButton(onClick = onSignIn)
+        you.notice?.let { Text(it, color = NoCapColors.redInk, style = WalletStyle.smallStyle(), textAlign = TextAlign.Center) }
     }
 }
 
 @Composable
-private fun HeaderActions(
-    wallet: WalletUiState,
-    session: String?,
-    busy: Boolean,
-    onConnect: () -> Unit,
-    onSignMessage: () -> Unit,
-    onDisconnect: () -> Unit,
-) {
-    val address = wallet.address
-    when {
-        address != null -> ConnectedActions(address, busy, onSignMessage, onDisconnect)
-        session != null -> SignedInActions(session, busy, onDisconnect)
-        else -> SeekerConnectButton(onClick = onConnect, enabled = !busy)
+private fun SigningIn() {
+    Text("Signing in…", style = WalletStyle.bodyStyle(), textAlign = TextAlign.Center)
+    CircularProgressIndicator(color = NoCapColors.ink)
+}
+
+@Composable
+private fun SignedInBar(onDisconnect: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = WalletStyle.gap),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("You, graded", style = WalletStyle.titleStyle(), color = NoCapColors.ink)
+        Text(
+            "Disconnect",
+            style = WalletStyle.smallStyle().copy(textDecoration = TextDecoration.Underline),
+            modifier = Modifier.clickable(onClick = onDisconnect).padding(WalletStyle.gap),
+        )
     }
-}
-
-@Composable
-private fun ConnectedActions(address: String, busy: Boolean, onSignMessage: () -> Unit, onDisconnect: () -> Unit) {
-    Text("Connected: ${address.take(4)}…${address.takeLast(4)}", style = WalletStyle.largeStyle())
-    InkButton("Sign message", onClick = onSignMessage, enabled = !busy)
-    InkButton("Disconnect", onClick = onDisconnect, filled = false, enabled = !busy)
-}
-
-@Composable
-private fun SignedInActions(session: String, busy: Boolean, onDisconnect: () -> Unit) {
-    Text("Signed in: ${session.take(4)}…${session.takeLast(4)}", style = WalletStyle.largeStyle())
-    InkButton("Disconnect", onClick = onDisconnect, filled = false, enabled = !busy)
 }

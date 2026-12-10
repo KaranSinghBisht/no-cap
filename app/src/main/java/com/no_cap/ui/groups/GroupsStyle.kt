@@ -64,9 +64,9 @@ object GroupsStyle {
     /** "$6.20" for a graded horizon, otherwise the reason it has no value. */
     fun horizonText(h: HorizonGrade): String = when (h.state) {
         GradeState.GRADED -> dollars(h.value ?: 0.0)
-        GradeState.TOO_NEW -> "TOO_NEW"
-        GradeState.NO_TRADES -> "NO_TRADES"
-        GradeState.UNKNOWN -> "n/a"
+        GradeState.TOO_NEW -> "not yet"
+        GradeState.NO_TRADES -> "no trade in the first hour"
+        GradeState.UNKNOWN -> "no price"
     }
 
     @Composable fun mastheadStyle(): TextStyle = NoCapType.masthead

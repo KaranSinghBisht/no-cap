@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.no_cap.BuildConfig
-import com.no_cap.ui.common.InkButton
 import com.no_cap.ui.theme.NoCapColors
 import com.no_cap.ui.theme.NoCapDimens
 
@@ -43,7 +42,7 @@ fun SampleAlertsRow(
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GroupsStyle.gap)) {
         AlertSwitch(enabled) { want -> onSwitch(want, context, ask, onAlerts) }
         if (refused && !enabled) RefusedNote()
-        if (BuildConfig.DEBUG) InkButton("Check now", onClick = onCheckNow, filled = false)
+        if (BuildConfig.DEBUG) DebugCheckNow(onCheckNow)
     }
 }
 

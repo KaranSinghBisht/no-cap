@@ -6,13 +6,14 @@ import com.no_cap.core.grade.HorizonGrade
 import com.no_cap.core.verdict.Verdict
 import com.no_cap.grading.CallReport
 import com.no_cap.grading.GroupReport
+import com.no_cap.ui.common.coinTitle
 import java.time.Instant
 import java.util.Locale
 
 private const val NO_RECORD = "A sample group. Open to see its record."
 
 fun alertTitle(groupTitle: String, symbol: String?, mint: String): String {
-    val ticker = symbol?.trim()?.takeIf { it.isNotEmpty() } ?: mint
+    val ticker = coinTitle(symbol, null, mint)
     return "$groupTitle just called ${'$'}$ticker"
 }
 

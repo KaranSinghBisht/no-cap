@@ -7,7 +7,6 @@ import com.no_cap.BuildConfig
 import com.no_cap.alerts.AlertPrefs
 import com.no_cap.alerts.AlertSchedule
 import com.no_cap.core.verdict.Baseline
-import com.no_cap.core.verdict.Verdict
 import com.no_cap.data.api.ApiError
 import com.no_cap.data.api.HttpNoCapApi
 import com.no_cap.data.api.NoCapApi
@@ -154,16 +153,10 @@ class GroupsViewModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
-/** Best return first, unjudged and unfinished groups last. */
-fun List<GroupRow>.ranked(): List<GroupRow> = sortedWith(
-    compareBy<GroupRow> { rank(it.status) }.thenByDescending { score(it.status) }.thenBy { it.group.title },
-)
+private val SAMPLE_ORDER = listOf("Early Birds", "Pump Chasers", "Volume Watch")
 
-private fun rank(s: RowStatus): Int = when {
-    s is RowStatus.Done && s.report.verdict != Verdict.TOO_FEW -> 0
-    s is RowStatus.Done -> 1
-    else -> 2
+/** Sample mode keeps a fixed order. Early Birds, the pump.fun group, stays first. */
+fun List<GroupRow>.sampleOrder(): List<GroupRow> = sortedBy { row ->
+    val index = SAMPLE_ORDER.indexOfFirst { row.group.title.startsWith(it) }
+    if (index < 0) SAMPLE_ORDER.size else index
 }
-
-private fun score(s: RowStatus): Double =
-    (s as? RowStatus.Done)?.report?.summary?.let { if (it.invested > 0) it.back / it.invested else 0.0 } ?: 0.0

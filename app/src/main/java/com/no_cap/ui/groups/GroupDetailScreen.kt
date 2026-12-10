@@ -20,6 +20,8 @@ import com.no_cap.grading.GroupReport
 import com.no_cap.ui.common.GradeStamp
 import com.no_cap.ui.common.InkButton
 import com.no_cap.ui.common.PaperSheet
+import com.no_cap.ui.common.coinSubtitle
+import com.no_cap.ui.common.coinTitle
 import com.no_cap.ui.common.RedPenLine
 import com.no_cap.ui.theme.NoCapColors
 import com.no_cap.ui.theme.NoCapDimens
@@ -63,12 +65,12 @@ private fun Header(r: GroupReport) {
 @Composable
 private fun CallRow(c: CallReport, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = GroupsStyle.tight)) {
-        Text(c.symbol ?: c.mint.take(4) + "…" + c.mint.takeLast(4), style = GroupsStyle.nameStyle())
-        c.name?.let { Text(it, style = GroupsStyle.smallStyle()) }
+        Text(coinTitle(c.symbol, c.name, c.mint), style = GroupsStyle.nameStyle())
+        coinSubtitle(c.symbol, c.name)?.let { Text(it, style = GroupsStyle.smallStyle()) }
         Text("Posted ${GroupsStyle.time(c.postedAt)}", style = GroupsStyle.smallStyle())
         when {
             c.failed -> Text("Prices unavailable", color = NoCapColors.redInk, style = GroupsStyle.bodyStyle())
-            c.state == GradeState.NO_TRADES -> Text("NO_TRADES: nothing traded in the hour after the post", style = GroupsStyle.bodyStyle())
+            c.state == GradeState.NO_TRADES -> Text("no trade in the first hour", style = GroupsStyle.bodyStyle())
             c.state == GradeState.UNKNOWN -> Text("No price history", style = GroupsStyle.bodyStyle())
             else -> Values(c)
         }
@@ -82,5 +84,5 @@ private fun Values(c: CallReport) {
         "\$10 → 1 h ${GroupsStyle.horizonText(c.h1)} · 1 day ${GroupsStyle.horizonText(c.d1)} · 7 days ${GroupsStyle.horizonText(c.d7)}",
         style = GroupsStyle.bodyStyle(),
     )
-    c.peakValue?.let { Text("Peak ${GroupsStyle.dollars(it)}", style = GroupsStyle.smallStyle()) }
+    c.peakValue?.let { Text("Your \$10 peaked at ${GroupsStyle.dollars(it)}", style = GroupsStyle.smallStyle()) }
 }

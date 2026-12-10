@@ -3,6 +3,7 @@ package com.no_cap.ui.call
 import com.no_cap.core.grade.Candle
 import com.no_cap.core.grade.GradeState
 import com.no_cap.core.grade.HorizonGrade
+import com.no_cap.ui.common.coinTitle
 import com.no_cap.ui.groups.GroupsStyle
 
 enum class QuizMark { TICK, CROSS }
@@ -11,15 +12,9 @@ enum class QuizMark { TICK, CROSS }
 object CallCopy {
     private const val STAKE = 10.0
 
-    fun symbolOrMint(symbol: String?, mint: String): String {
-        val named = symbol?.trim()?.takeIf { it.isNotEmpty() }
-        return named ?: shortMint(mint)
-    }
+    fun symbolOrMint(symbol: String?, mint: String): String = coinTitle(symbol, null, mint)
 
-    fun shortMint(mint: String): String {
-        if (mint.length <= 8) return mint
-        return mint.take(4) + "…" + mint.takeLast(4)
-    }
+    fun shortMint(mint: String): String = com.no_cap.ui.common.shortMint(mint)
 
     /**
      * Entry sentence. A report price wins. With no report price, [minutes] null means the candles
@@ -63,14 +58,15 @@ object CallCopy {
         return if (seeMe) "$line See me." else line
     }
 
-    fun peakNote(price: Double): String = "peak, ${GroupsStyle.dollars(price)}"
+    /** Price of one coin at the high, so it cannot be read as the $10 stake. */
+    fun peakNote(price: Double): String = "peak ${GroupsStyle.dollars(price)}"
 
     fun sampleLine(rule: String) = "Sample post, written by this rule: $rule"
 
     private fun priced(price: Double) = "Entry 1 min after the post: $10 at $${ChartMath.priceLabel(price)}"
 
     private fun peakSentence(value: Double, secondsAfterEntry: Long?): String {
-        val money = "Peaked at ${GroupsStyle.dollars(value)}"
+        val money = "Your \$10 peaked at ${GroupsStyle.dollars(value)}"
         if (secondsAfterEntry == null || secondsAfterEntry < 0) return "$money."
         val hours = secondsAfterEntry / 3600
         val whenText = if (hours < 1) "under 1 h after the entry" else "$hours h after the entry"

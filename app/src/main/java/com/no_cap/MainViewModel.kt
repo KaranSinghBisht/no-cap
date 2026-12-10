@@ -3,9 +3,7 @@ package com.no_cap
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
-import com.funkatronics.encoders.Base58
 import com.no_cap.data.auth.SessionStore
 import com.no_cap.ui.wallet.WalletClient
 import com.solanamobile.seekerconnect.DappIdentity
@@ -35,12 +33,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val dialogs = SeekerConnectDialogState()
 
-    // Replace with your app's own domain and host a Digital Asset Links file there so
-    // wallets can verify your app identity: https://docs.solanamobile.com/android-native/using_mobile_wallet_adapter
     private val seekerConnect = SeekerConnect(
         SeekerConnectConfig(
-            identity = DappIdentity("No Cap", "https://yourdapp.com", "favicon.ico"),
-            chain = "solana:devnet",
+            identity = DappIdentity("No Cap", BuildConfig.IDENTITY_URI, "favicon.ico"),
+            chain = "solana:mainnet",
         ),
         MwaSeekerLink(application),
         SharedPreferencesAuthorizationCache(application),
@@ -67,18 +63,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             .onEach { authorization -> _uiState.update { it.copy(address = authorization?.accounts?.first()?.address) } }
             .launchIn(viewModelScope)
         viewModelScope.launch { seekerConnect.restore() }
-    }
-
-    fun connect(host: ComponentActivity) = host.lifecycleScope.launch {
-        perform { seekerConnect.connect(host); null }
-    }
-
-    fun signMessage(host: ComponentActivity, message: String) = host.lifecycleScope.launch {
-        perform {
-            val address = checkNotNull(_uiState.value.address)
-            val signature = seekerConnect.signMessages(host, listOf(address), listOf(message.encodeToByteArray())).single()
-            "Signature: ${Base58.encodeToString(signature)}"
-        }
     }
 
     fun disconnect() = viewModelScope.launch {

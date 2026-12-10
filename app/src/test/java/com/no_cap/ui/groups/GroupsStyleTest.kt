@@ -1,7 +1,12 @@
 package com.no_cap.ui.groups
 
+import com.no_cap.core.grade.GradeState
+import com.no_cap.core.grade.HorizonGrade
 import com.no_cap.core.verdict.Verdict
+import com.no_cap.ui.common.coinSubtitle
+import com.no_cap.ui.common.coinTitle
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.Duration
 import java.time.Instant
@@ -21,5 +26,23 @@ class GroupsStyleTest {
         assertEquals(GradeMark("F", "CAP", "Grade F, cap"), GroupsStyle.gradeMark(Verdict.CAP))
         assertEquals(GradeMark("Inc.", "TOO FEW", "Grade Inc., too few"), GroupsStyle.gradeMark(Verdict.TOO_FEW))
         assertEquals("Dec 2026", GroupsStyle.reportMonth(LocalDate.of(2026, 12, 10)))
+    }
+
+    @Test fun listStatesAreSentences() {
+        assertEquals("not yet", GroupsStyle.horizonText(HorizonGrade(GradeState.TOO_NEW)))
+        assertEquals("no trade in the first hour", GroupsStyle.horizonText(HorizonGrade(GradeState.NO_TRADES)))
+        assertEquals("no price", GroupsStyle.horizonText(HorizonGrade(GradeState.UNKNOWN)))
+        assertEquals("$6.20", GroupsStyle.horizonText(HorizonGrade(GradeState.GRADED, value = 6.2)))
+    }
+
+    @Test fun missingNamesUseTheShortMint() {
+        val mint = "AbcdEFGHwxyz"
+        assertEquals("Abcd…wxyz", coinTitle(null, null, mint))
+        assertEquals("Abcd…wxyz", coinTitle("N/A", "n/a", mint))
+        assertEquals("Bonk", coinTitle("N/A", "Bonk", mint))
+        assertEquals("BONK", coinTitle("BONK", "N/A", mint))
+        assertEquals("Bonk the dog", coinSubtitle("BONK", "Bonk the dog"))
+        assertNull(coinSubtitle("N/A", "N/A"))
+        assertNull(coinSubtitle(null, "Bonk"))
     }
 }

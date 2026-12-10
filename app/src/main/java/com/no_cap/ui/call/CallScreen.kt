@@ -25,6 +25,8 @@ import com.no_cap.core.grade.HorizonGrade
 import com.no_cap.grading.CallReport
 import com.no_cap.ui.common.InkButton
 import com.no_cap.ui.common.PaperSheet
+import com.no_cap.ui.common.coinSubtitle
+import com.no_cap.ui.common.coinTitle
 import com.no_cap.ui.groups.AttributionFooter
 import com.no_cap.ui.theme.NoCapColors
 
@@ -68,9 +70,8 @@ private fun Header(call: CallReport, groupTitle: String, entry: String, onBack: 
             Text(CallStyle.QUIZ, style = CallStyle.labelStyle(), color = CallStyle.mutedColor())
             InkButton("‹ Back", onClick = onBack, filled = false)
         }
-        Text(CallCopy.symbolOrMint(call.symbol, call.mint), style = CallStyle.titleStyle(), color = CallStyle.textColor())
-        val name = call.name?.trim()?.takeIf { it.isNotEmpty() && it != call.symbol }
-        if (name != null) Text(name, style = CallStyle.bodyStyle(), color = CallStyle.textColor())
+        Text(coinTitle(call.symbol, call.name, call.mint), style = CallStyle.titleStyle(), color = CallStyle.textColor())
+        coinSubtitle(call.symbol, call.name)?.let { Text(it, style = CallStyle.bodyStyle(), color = CallStyle.textColor()) }
         Text("Called by $groupTitle", style = CallStyle.italicStyle(), color = CallStyle.textColor())
         Text(entry, style = CallStyle.bodyStyle(), color = CallStyle.textColor())
         Text(CallStyle.postTime(call.postedAt), style = CallStyle.smallStyle(), color = CallStyle.mutedColor())

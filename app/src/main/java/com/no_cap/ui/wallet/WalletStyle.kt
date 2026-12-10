@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.no_cap.core.verdict.Verdict
+import com.no_cap.ui.common.coinTitle
 import com.no_cap.ui.groups.GroupsStyle
 import com.no_cap.ui.theme.NoCapColors
 import com.no_cap.ui.theme.NoCapType
@@ -28,12 +29,7 @@ object WalletStyle {
 
     fun time(at: Instant): String = timeFormat.format(at)
 
-    fun symbolOrMint(symbol: String?, mint: String): String {
-        val named = symbol?.trim()?.takeIf { it.isNotEmpty() }
-        if (named != null) return named
-        if (mint.length <= 8) return mint
-        return mint.take(4) + "…" + mint.takeLast(4)
-    }
+    fun symbolOrMint(symbol: String?, mint: String): String = coinTitle(symbol, null, mint)
 
     fun failedLine(failed: Int): String? = when (failed) {
         0 -> null

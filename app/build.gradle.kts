@@ -11,12 +11,18 @@ val localProperties = Properties().apply {
 }
 
 // Release signing comes from the environment (set by CI), never from a file in the repo.
-// Local release builds stay unsigned until all four variables are present.
+// NOCAP_SIGN_RELEASE_WITH_DEBUG=1 signs with the debug keystore so a local release can be installed.
+// Otherwise a local release stays unsigned until all four CI variables are present.
 val releaseSigningConfigured =
     System.getenv("ANDROID_KEYSTORE_PATH").orEmpty().isNotBlank() &&
         System.getenv("ANDROID_KEYSTORE_PASSWORD").orEmpty().isNotBlank() &&
         System.getenv("ANDROID_KEY_ALIAS").orEmpty().isNotBlank() &&
         System.getenv("ANDROID_KEY_PASSWORD").orEmpty().isNotBlank()
+
+val signReleaseWithDebug = System.getenv("NOCAP_SIGN_RELEASE_WITH_DEBUG") == "1"
+
+val publishedOrigin = "https://no-cap-server.vercel.app"
+val identityUri = providers.gradleProperty("nocap.identityUri").orElse(publishedOrigin).get()
 
 android {
     namespace = "com.no_cap"
@@ -32,6 +38,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("int", "TG_TEST_API_ID", "0")
         buildConfigField("String", "TG_TEST_API_HASH", "\"\"")
+        buildConfigField("String", "IDENTITY_URI", "\"$identityUri\"")
     }
 
     signingConfigs {
@@ -60,12 +67,14 @@ android {
             buildConfigField("String", "TG_TEST_API_HASH", "\"${localProperties.getProperty("tdlib.testApiHash", "")}\"")
         }
         release {
-            // Empty by default: the app then shows "server not configured". Set with -Pnocap.apiBase=https://...
-            val apiBase = providers.gradleProperty("nocap.apiBase").orElse("").get()
+            // Same origin as the wallet identity, unless -Pnocap.apiBase overrides it.
+            val apiBase = providers.gradleProperty("nocap.apiBase").orElse(publishedOrigin).get()
             buildConfigField("String", "API_BASE", "\"$apiBase\"")
             isMinifyEnabled = true
             isShrinkResources = true
-            if (releaseSigningConfigured) {
+            if (signReleaseWithDebug) {
+                signingConfig = signingConfigs.getByName("debug")
+            } else if (releaseSigningConfigured) {
                 signingConfig = signingConfigs.getByName("release")
             }
             proguardFiles(
@@ -98,7 +107,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(project(":core"))
-    implementation(libs.multimult)
     implementation(libs.seeker.connect)
     implementation(libs.seeker.connect.compose)
     implementation(project(":telegram"))

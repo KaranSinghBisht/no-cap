@@ -26,11 +26,12 @@ class CallCopyTest {
     }
 
     @Test fun peakLine() {
-        assertEquals("Peaked at $21.40, 3 h after the entry.", CallCopy.peakLine(21.4, 3 * 3600))
-        assertEquals("Peaked at $21.40.", CallCopy.peakLine(21.4, null))
-        assertEquals("Peaked at $21.40, under 1 h after the entry.", CallCopy.peakLine(21.4, 120))
+        assertEquals("Your $10 peaked at $21.40, 3 h after the entry.", CallCopy.peakLine(21.4, 3 * 3600))
+        assertEquals("Your $10 peaked at $21.40.", CallCopy.peakLine(21.4, null))
+        assertEquals("Your $10 peaked at $21.40, under 1 h after the entry.", CallCopy.peakLine(21.4, 120))
         assertNull(CallCopy.peakLine(null, 3 * 3600))
-        assertEquals("Peaked at $1.90, 2 h after the entry. See me.", CallCopy.peakLine(1.9, 2 * 3600, seeMe = true))
+        assertEquals("Your $10 peaked at $1.90, 2 h after the entry. See me.", CallCopy.peakLine(1.9, 2 * 3600, seeMe = true))
+        assertEquals("peak $881.98", CallCopy.peakNote(881.98))
     }
 
     @Test fun seeMeAndQuizMarks() {
@@ -61,6 +62,8 @@ class CallCopyTest {
         assertEquals("BONK", CallCopy.symbolOrMint("BONK", "AbcdEFGHwxyz"))
         assertEquals("Abcd…wxyz", CallCopy.symbolOrMint(null, "AbcdEFGHwxyz"))
         assertEquals("Abcd…wxyz", CallCopy.symbolOrMint("  ", "AbcdEFGHwxyz"))
+        assertEquals("Abcd…wxyz", CallCopy.symbolOrMint("N/A", "AbcdEFGHwxyz"))
+        assertEquals("Abcd…wxyz", CallCopy.symbolOrMint("n/a", "AbcdEFGHwxyz"))
         assertEquals("short", CallCopy.shortMint("short"))
     }
 
