@@ -11,6 +11,8 @@ No Cap is a native Android app for the Solana Seeker. It reads the Telegram call
 
 That gap is the whole product. A channel can truthfully post "another 2x" all day and still lose its followers money.
 
+**Watch:** the [demo video](https://youtu.be/PqY8_vC_-rw) (2:29).
+
 **Install:** the signed APK is on the [latest release](../../releases/latest). You also need a wallet: a Seeker has one, and on an emulator the [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases/tag/v2.2.1) (`fakewallet-v1-release.apk`) works.
 
 <p>
